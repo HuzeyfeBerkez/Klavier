@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Reflection;
@@ -8,6 +9,14 @@ using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
+[assembly: AssemblyTitle("Klavier")]
+[assembly: AssemblyDescription("Klavier — Offline 88-Key Piano Trainer")]
+[assembly: AssemblyCompany("Huzeyfe Berkez")]
+[assembly: AssemblyProduct("Klavier")]
+[assembly: AssemblyCopyright("Copyright (c) 2026 Huzeyfe Berkez")]
+[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyFileVersion("1.0.0.0")]
+
 namespace KlavierDesktop
 {
     internal static class Program
@@ -16,6 +25,9 @@ namespace KlavierDesktop
 
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
         private static extern bool SetDllDirectory(string lpPathName);
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        private static extern IntPtr LoadLibrary(string lpFileName);
 
         [DllImport("user32.dll")]
         private static extern bool SetProcessDpiAwarenessContext(IntPtr dpiFlag);
@@ -36,13 +48,30 @@ namespace KlavierDesktop
             if (Directory.Exists(_webviewLibDir))
             {
                 SetDllDirectory(_webviewLibDir);
+                string nativeLoader = Path.Combine(_webviewLibDir, "WebView2Loader.dll");
+                if (File.Exists(nativeLoader))
+                {
+                    LoadLibrary(nativeLoader);
+                }
             }
 
             AppDomain.CurrentDomain.AssemblyResolve += ResolveWebView2Assembly;
 
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            RunMainForm(appDir);
+            try
+            {
+                RunMainForm(appDir);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Klavier failed to start:\n\n" + ex.Message,
+                    "Klavier — Startup Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error
+                );
+            }
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
@@ -59,7 +88,15 @@ namespace KlavierDesktop
                 string candidate = Path.Combine(_webviewLibDir, name + ".dll");
                 if (File.Exists(candidate))
                 {
-                    return Assembly.LoadFrom(candidate);
+                    try
+                    {
+                        return Assembly.LoadFrom(candidate);
+                    }
+                    catch
+                    {
+                        // Fallback for GitHub ZIP downloads marked with Windows Zone.Identifier (Mark of the Web)
+                        return Assembly.Load(File.ReadAllBytes(candidate));
+                    }
                 }
             }
             catch { }
@@ -95,7 +132,7 @@ namespace KlavierDesktop
         {
             _appDir = appDir;
 
-            Text = "Klavier — Monochrome Piano Trainer";
+            Text = "Klavier";
             BackColor = Color.FromArgb(10, 10, 10);
             StartPosition = FormStartPosition.CenterScreen;
             ClientSize = new Size(1280, 800);
@@ -181,10 +218,22 @@ namespace KlavierDesktop
                 settings.AreBrowserAcceleratorKeysEnabled = false;
                 settings.IsBuiltInErrorPageEnabled = true;
 
-                // Harici linkler yeni pencere acmasin
+                // Open external documentation links in the user's default browser
                 core.NewWindowRequested += (s, args) =>
                 {
                     args.Handled = true;
+                    try
+                    {
+                        Uri uri;
+                        if (!string.IsNullOrEmpty(args.Uri) &&
+                            Uri.TryCreate(args.Uri, UriKind.Absolute, out uri) &&
+                            (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp) &&
+                            !uri.Host.Equals(VIRTUAL_HOST, StringComparison.OrdinalIgnoreCase))
+                        {
+                            Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
+                        }
+                    }
+                    catch { }
                 };
 
                 core.Navigate("https://" + VIRTUAL_HOST + "/index.html");
