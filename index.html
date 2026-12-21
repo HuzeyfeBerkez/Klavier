@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="tr" class="dark">
+<html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Klavier — Monokrom Piyano Eğitmeni</title>
+  <title>Klavier — Monochrome Piano Trainer</title>
 
   <!-- Yerel Tailwind CSS (Tamamen Offline) -->
   <script src="./libs/tailwind.js"></script>
@@ -43,8 +43,8 @@
           <path stroke-linecap="round" stroke-linejoin="round" d="M12 16V4m0 0l-4 4m4-4l4 4M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2"/>
         </svg>
       </div>
-      <p class="text-lg font-medium tracking-tight text-white">MIDI Dosyasını Buraya Bırakın</p>
-      <p class="text-xs text-neutral-400 mt-1">.mid veya .midi dosyaları kalıcı kütüphaneye kaydedilir</p>
+      <p class="text-lg font-medium tracking-tight text-white">Drop MIDI File Here</p>
+      <p class="text-xs text-neutral-400 mt-1">.mid or .midi files are saved permanently to your library</p>
     </div>
   </div>
 
@@ -64,45 +64,45 @@
 
       <div class="h-4 w-px bg-hairline hidden md:block"></div>
 
-      <!-- MIDI Bağlantı Rozeti -->
-      <div id="midiStatusBadge" class="flex items-center gap-2 px-2.5 py-1 rounded-full bg-elevated border border-hairline text-xs text-neutral-400 min-w-0 max-w-[160px] sm:max-w-[230px]" title="Web MIDI API cihaz durumu">
+      <!-- MIDI Connection Badge -->
+      <div id="midiStatusBadge" class="flex items-center gap-2 px-2.5 py-1 rounded-full bg-elevated border border-hairline text-xs text-neutral-400 min-w-0 max-w-[160px] sm:max-w-[230px]" title="Web MIDI API device status">
         <span id="midiStatusDot" class="w-2 h-2 rounded-full bg-neutral-600 shrink-0"></span>
-        <span id="midiStatusText" class="truncate font-mono text-[11px]">MIDI Bekleniyor</span>
+        <span id="midiStatusText" class="truncate font-mono text-[11px]">MIDI Waiting</span>
       </div>
 
-      <!-- Canlı MIDI Monitör Rozeti -->
-      <div id="midiMonitorBadge" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-matte border border-hairline font-mono text-[11px] text-neutral-400 shrink-0 transition-colors duration-100" title="Son basılan tuşun canlı MIDI sinyali">
+      <!-- Live MIDI Monitor Badge -->
+      <div id="midiMonitorBadge" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-matte border border-hairline font-mono text-[11px] text-neutral-400 shrink-0 transition-colors duration-100" title="Live MIDI signal of the last pressed key">
         <span class="w-1.5 h-1.5 rounded-full bg-neutral-600 transition-colors duration-100" id="midiMonitorDot"></span>
-        <span id="midiMonitorText">Tuş: —</span>
+        <span id="midiMonitorText">Key: —</span>
       </div>
 
-      <!-- Piyano Örnekleri Yükleme Durumu -->
-      <div id="audioStatusBadge" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-matte border border-hairline font-mono text-[11px] text-neutral-400 shrink-0 transition-opacity duration-300" title="Salamander Grand Piano örnek yükleme durumu">
+      <!-- Piano Sample Loading Status -->
+      <div id="audioStatusBadge" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-matte border border-hairline font-mono text-[11px] text-neutral-400 shrink-0 transition-opacity duration-300" title="Salamander Grand Piano sample loading status">
         <span id="audioStatusDot" class="w-1.5 h-1.5 rounded-full bg-white animate-pulse shrink-0"></span>
-        <span id="audioStatusText">Sesler yükleniyor...</span>
+        <span id="audioStatusText">Loading sounds...</span>
       </div>
     </div>
 
-    <!-- Sağ: Şarkı Kütüphanesi Açılır Menü, MIDI Yükle ve Klavye Boyutu -->
+    <!-- Right: Song Library Dropdown, Upload MIDI & Keyboard Range -->
     <div class="flex items-center gap-2 shrink-0">
       <div id="songDropdown" class="relative">
-        <button id="songDropdownBtn" type="button" class="flex items-center justify-between gap-2 bg-elevated hover:bg-neutral-800 border border-hairline text-neutral-100 text-xs rounded-lg pl-3 pr-2.5 py-1.5 focus:outline-none focus:border-white/50 transition cursor-pointer w-[160px] sm:w-[220px]" aria-haspopup="listbox" aria-expanded="false" title="Parça seçin veya kayıtlı MIDI dosyalarını yönetin">
-          <span id="songDropdownLabel" class="truncate text-left">Für Elise (Başlangıç)</span>
+        <button id="songDropdownBtn" type="button" class="flex items-center justify-between gap-2 bg-elevated hover:bg-neutral-800 border border-hairline text-neutral-100 text-xs rounded-lg pl-3 pr-2.5 py-1.5 focus:outline-none focus:border-white/50 transition cursor-pointer w-[160px] sm:w-[220px]" aria-haspopup="listbox" aria-expanded="false" title="Select a song or manage saved MIDI files">
+          <span id="songDropdownLabel" class="truncate text-left">Für Elise (Beginner)</span>
           <svg class="w-3.5 h-3.5 text-neutral-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
           </svg>
         </button>
 
-        <!-- Açılır Parça Listesi (Hazır Parçalar + Kalıcı IndexedDB MIDI'ler) -->
+        <!-- Song Dropdown Menu (Built-in + Persistent IndexedDB MIDI) -->
         <div id="songDropdownMenu" class="hidden absolute right-0 mt-1.5 w-64 max-h-80 overflow-y-auto rounded-lg bg-panel border border-hairline shadow-2xl py-1 z-50" role="listbox">
           <div class="px-2.5 py-1 text-[10px] font-mono uppercase tracking-wider text-neutral-500">
-            Hazır Parçalar
+            Built-in Songs
           </div>
           <div id="songListDemo" class="flex flex-col"></div>
 
           <div id="songListSavedSection" class="hidden border-t border-hairline mt-1 pt-1">
             <div class="px-2.5 py-1 text-[10px] font-mono uppercase tracking-wider text-neutral-500">
-              Kayıtlı MIDI'ler
+              Saved MIDI Files
             </div>
             <div id="songListSaved" class="flex flex-col"></div>
           </div>
@@ -114,11 +114,11 @@
         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0-12L8 8m4-4l4 4"/>
         </svg>
-        <span class="hidden sm:inline">MIDI Yükle</span>
+        <span class="hidden sm:inline">Upload MIDI</span>
       </button>
 
-      <button id="rangeToggleBtn" class="hidden lg:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-elevated hover:bg-neutral-800 border border-hairline text-neutral-300 text-xs font-mono transition cursor-pointer" title="Klavye tuş sayısını değiştir (61 / 88 Tuş)">
-        <span id="rangeToggleText">61 Tuş</span>
+      <button id="rangeToggleBtn" class="hidden lg:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-elevated hover:bg-neutral-800 border border-hairline text-neutral-300 text-xs font-mono transition cursor-pointer" title="Switch keyboard size (61 / 88 Keys)">
+        <span id="rangeToggleText">61 Keys</span>
       </button>
     </div>
   </header>
@@ -127,7 +127,7 @@
   <section class="bg-matte border-b border-hairline px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 z-20 shrink-0">
     <!-- Sol: Oynat, Başa Sar, Sonraki Nota (Skip) & El Seçimi -->
     <div class="flex items-center gap-1.5">
-      <button id="playPauseBtn" class="flex items-center justify-center w-8 h-8 rounded-lg bg-white text-black hover:bg-neutral-200 active:scale-95 transition cursor-pointer" title="Oynat / Duraklat (Boşluk)">
+      <button id="playPauseBtn" class="flex items-center justify-center w-8 h-8 rounded-lg bg-white text-black hover:bg-neutral-200 active:scale-95 transition cursor-pointer" title="Play / Pause (Space)">
         <svg id="playIcon" class="w-4 h-4 ml-0.5" fill="currentColor" viewBox="0 0 24 24">
           <path d="M8 5v14l11-7z"/>
         </svg>
@@ -136,36 +136,36 @@
         </svg>
       </button>
 
-      <button id="restartBtn" class="flex items-center justify-center w-8 h-8 rounded-lg bg-elevated hover:bg-neutral-800 border border-hairline text-neutral-300 active:scale-95 transition cursor-pointer" title="Başa Sar (R)">
+      <button id="restartBtn" class="flex items-center justify-center w-8 h-8 rounded-lg bg-elevated hover:bg-neutral-800 border border-hairline text-neutral-300 active:scale-95 transition cursor-pointer" title="Restart (R)">
         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 8m0-5v5h5"/>
         </svg>
       </button>
 
-      <button id="skipNoteBtn" class="flex items-center gap-1 px-2.5 h-8 rounded-lg bg-elevated hover:bg-neutral-800 border border-hairline text-neutral-300 hover:text-white active:scale-95 text-xs font-medium transition cursor-pointer" title="Beklenen notayı atla (N)">
-        <span class="hidden sm:inline">Sonraki Nota</span>
+      <button id="skipNoteBtn" class="flex items-center gap-1 px-2.5 h-8 rounded-lg bg-elevated hover:bg-neutral-800 border border-hairline text-neutral-300 hover:text-white active:scale-95 text-xs font-medium transition cursor-pointer" title="Skip expected note (N)">
+        <span class="hidden sm:inline">Next Note</span>
         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M5 4l10 8-10 8V4zm14 1v14"/>
         </svg>
       </button>
 
-      <!-- El Seçimi (3'lü Segmented Control) -->
-      <div class="flex items-center p-0.5 rounded-lg bg-panel border border-hairline ml-1" role="group" aria-label="El Seçimi">
+      <!-- Hand Selection (3-way Segmented Control) -->
+      <div class="flex items-center p-0.5 rounded-lg bg-panel border border-hairline ml-1" role="group" aria-label="Hand Selection">
         <button data-hand="both" class="hand-btn px-2.5 py-1 rounded-md text-xs font-medium transition cursor-pointer bg-white text-black">
-          İki El
+          Both Hands
         </button>
         <button data-hand="right" class="hand-btn px-2.5 py-1 rounded-md text-xs font-medium transition cursor-pointer text-neutral-400 hover:text-neutral-100">
-          Sağ El
+          Right Hand
         </button>
         <button data-hand="left" class="hand-btn px-2.5 py-1 rounded-md text-xs font-medium transition cursor-pointer text-neutral-400 hover:text-neutral-100">
-          Sol El
+          Left Hand
         </button>
       </div>
 
-      <!-- Tek El Modu: Diğer El Otomatik Eşlik Seçeneği (yalnızca Sağ El / Sol El seçiliyken görünür) -->
-      <button id="autoAccompanyBtn" type="button" class="hidden items-center gap-1.5 px-2.5 h-8 rounded-lg border text-xs font-medium transition cursor-pointer bg-elevated hover:bg-neutral-800 text-neutral-100 border-white/40" title="Diğer elin notalarının otomatik eşlik olarak çalınmasını aç/kapat">
+      <!-- Single-Hand Mode: Auto-Accompaniment Toggle (visible only in Right/Left Hand mode) -->
+      <button id="autoAccompanyBtn" type="button" class="hidden items-center gap-1.5 px-2.5 h-8 rounded-lg border text-xs font-medium transition cursor-pointer bg-elevated hover:bg-neutral-800 text-neutral-100 border-white/40" title="Toggle automatic playback for the other hand">
         <span id="autoAccompanyDot" class="w-1.5 h-1.5 rounded-full bg-white shrink-0"></span>
-        <span id="autoAccompanyText">Eşlik: Açık</span>
+        <span id="autoAccompanyText">Accomp: On</span>
       </button>
     </div>
 
@@ -184,51 +184,51 @@
 
     <!-- Sağ: Görünüm (Şelale / Porte), Nota İsimlendirme, Bekleme Modu, Hız/BPM, Ses -->
     <div class="flex items-center gap-2 flex-wrap">
-      <!-- Görünüm Seçici (Şelale / Porte) -->
-      <div class="flex items-center p-0.5 rounded-lg bg-panel border border-hairline" role="group" aria-label="Görünüm Modu">
-        <button data-view="waterfall" class="view-btn px-2 py-1 rounded-md text-xs font-medium transition cursor-pointer bg-white text-black" title="Düşen notalar (Şelale) görünümü">
-          Şelale
+      <!-- View Selector (Waterfall / Staff) -->
+      <div class="flex items-center p-0.5 rounded-lg bg-panel border border-hairline" role="group" aria-label="View Mode">
+        <button data-view="waterfall" class="view-btn px-2 py-1 rounded-md text-xs font-medium transition cursor-pointer bg-white text-black" title="Falling notes (Waterfall) view">
+          Waterfall
         </button>
-        <button data-view="sheet" class="view-btn px-2 py-1 rounded-md text-xs font-medium transition cursor-pointer text-neutral-400 hover:text-neutral-100" title="Klasik Büyük Porte (Grand Staff) nota okuma görünümü">
-          Porte
+        <button data-view="sheet" class="view-btn px-2 py-1 rounded-md text-xs font-medium transition cursor-pointer text-neutral-400 hover:text-neutral-100" title="Classic Grand Staff sheet music view">
+          Staff
         </button>
       </div>
 
-      <!-- Nota İsimlendirme Geçişi (C D E / Do Re Mi) -->
-      <button id="notationToggleBtn" type="button" class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-elevated hover:bg-neutral-800 border border-hairline text-xs font-mono text-neutral-200 transition cursor-pointer" title="Nota isimlendirme sistemini değiştir (C D E / Do Re Mi)">
+      <!-- Note Notation Toggle (C D E / Do Re Mi) -->
+      <button id="notationToggleBtn" type="button" class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-elevated hover:bg-neutral-800 border border-hairline text-xs font-mono text-neutral-200 transition cursor-pointer" title="Switch note naming system (C D E / Do Re Mi)">
         <span id="notationToggleText">C D E</span>
       </button>
 
-      <!-- Bekleme Modu -->
-      <button id="waitModeBtn" class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-medium transition cursor-pointer bg-white text-black border-white" title="Doğru tuşa basana kadar akışı bekletir">
+      <!-- Wait Mode -->
+      <button id="waitModeBtn" class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-medium transition cursor-pointer bg-white text-black border-white" title="Pauses playback until you press the expected key">
         <span id="waitModeDot" class="w-1.5 h-1.5 rounded-full bg-black"></span>
-        <span>Bekleme Modu</span>
+        <span>Wait Mode</span>
       </button>
 
-      <!-- Hız / BPM Kontrolü -->
-      <div class="flex items-center gap-1.5 bg-elevated border border-hairline rounded-lg px-2 py-1" title="Çalma hızı (%25 - %150) ve güncel BPM">
-        <button id="speedDownBtn" class="w-4 h-4 flex items-center justify-center rounded text-neutral-400 hover:text-white hover:bg-neutral-700/70 font-mono text-xs leading-none transition cursor-pointer" title="Hızı azalt (-%5)">−</button>
+      <!-- Speed / BPM Control -->
+      <div class="flex items-center gap-1.5 bg-elevated border border-hairline rounded-lg px-2 py-1" title="Playback speed (25% - 150%) and current BPM">
+        <button id="speedDownBtn" class="w-4 h-4 flex items-center justify-center rounded text-neutral-400 hover:text-white hover:bg-neutral-700/70 font-mono text-xs leading-none transition cursor-pointer" title="Decrease speed (-5%)">−</button>
         <input id="speedSlider" type="range" min="25" max="150" step="5" value="100" class="w-14 sm:w-16" />
-        <button id="speedUpBtn" class="w-4 h-4 flex items-center justify-center rounded text-neutral-400 hover:text-white hover:bg-neutral-700/70 font-mono text-xs leading-none transition cursor-pointer" title="Hızı artır (+%5)">+</button>
-        <span id="speedValueText" class="font-mono text-[11px] text-neutral-200 tabular-nums shrink-0 pl-0.5">%100</span>
+        <button id="speedUpBtn" class="w-4 h-4 flex items-center justify-center rounded text-neutral-400 hover:text-white hover:bg-neutral-700/70 font-mono text-xs leading-none transition cursor-pointer" title="Increase speed (+5%)">+</button>
+        <span id="speedValueText" class="font-mono text-[11px] text-neutral-200 tabular-nums shrink-0 pl-0.5">100%</span>
         <span class="text-neutral-600 text-[10px]">·</span>
         <span id="bpmValueText" class="font-mono text-[11px] text-neutral-400 tabular-nums shrink-0">112 BPM</span>
       </div>
 
-      <!-- Ses Modu (Uygulama Sesi / Piyano Sesi) -->
-      <button id="soundModeBtn" type="button" class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-medium transition cursor-pointer bg-elevated hover:bg-neutral-800 text-neutral-200 border-hairline" title="Ses modu: Uygulama Sesi (Tone.js) / Piyano Sesi (MIDI girişi sessiz, tek el eşliği aktif)">
+      <!-- Audio Mode (App Audio / Piano Audio) -->
+      <button id="soundModeBtn" type="button" class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-medium transition cursor-pointer bg-elevated hover:bg-neutral-800 text-neutral-200 border-hairline" title="Audio mode: App Audio (Tone.js) / Piano Audio (MIDI input muted, single-hand accompaniment active)">
         <span id="soundModeDot" class="w-1.5 h-1.5 rounded-full bg-neutral-400 shrink-0"></span>
-        <span id="soundModeText">Uygulama Sesi</span>
+        <span id="soundModeText">App Audio</span>
       </button>
 
-      <!-- DC Yayın (Klavier İçi Mikrofon + Piyano Mikseri -> VB-Cable) -->
+      <!-- Discord Mix (Built-in Mic + Piano Mixer -> VB-Cable) -->
       <div id="dcControl" class="relative flex items-center">
         <div id="dcGroup" class="flex items-center rounded-lg border border-hairline bg-elevated overflow-hidden">
-          <button id="dcToggleBtn" type="button" class="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium transition cursor-pointer text-neutral-200 hover:bg-neutral-800" title="Tek tıkla piyano + mikrofon sesini VB-Cable üzerinden Discord'a ilet">
+          <button id="dcToggleBtn" type="button" class="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium transition cursor-pointer text-neutral-200 hover:bg-neutral-800" title="Route piano + microphone audio to Discord via VB-Cable in one click">
             <span id="dcDot" class="w-1.5 h-1.5 rounded-full bg-neutral-500 shrink-0"></span>
-            <span id="dcText">DC Yayın</span>
+            <span id="dcText">Discord Mix</span>
           </button>
-          <button id="dcMenuBtn" type="button" class="px-1.5 py-1 border-l border-hairline text-neutral-400 hover:text-white hover:bg-neutral-800 transition cursor-pointer" title="Mikrofon + Piyano mikser ayarları">
+          <button id="dcMenuBtn" type="button" class="px-1.5 py-1 border-l border-hairline text-neutral-400 hover:text-white hover:bg-neutral-800 transition cursor-pointer" title="Microphone + Piano mixer settings">
             <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
             </svg>
@@ -237,53 +237,53 @@
 
         <div id="dcMenu" class="hidden absolute right-0 top-full mt-1.5 w-72 rounded-lg bg-panel border border-hairline shadow-2xl p-3 z-50 flex-col gap-2.5 text-xs">
           <div class="flex items-center justify-between pb-1.5 border-b border-hairline">
-            <span class="text-[10px] font-mono uppercase tracking-wider text-neutral-400">Discord Mikseri (VB-Cable)</span>
-            <button id="dcRefreshBtn" type="button" class="text-[10px] font-mono text-neutral-400 hover:text-white transition cursor-pointer">Yenile</button>
+            <span class="text-[10px] font-mono uppercase tracking-wider text-neutral-400">Discord Mixer (VB-Cable)</span>
+            <button id="dcRefreshBtn" type="button" class="text-[10px] font-mono text-neutral-400 hover:text-white transition cursor-pointer">Refresh</button>
           </div>
 
-          <!-- Mikrofonu Karıştır -->
+          <!-- Mix Microphone -->
           <div class="flex items-center justify-between">
-            <span class="text-neutral-200">Mikrofonumu da karıştır</span>
+            <span class="text-neutral-200">Mix my microphone</span>
             <button id="dcMicToggleBtn" type="button" class="px-2 py-0.5 rounded-md border text-[11px] font-mono transition cursor-pointer bg-white text-black border-white">
-              Açık
+              On
             </button>
           </div>
 
-          <!-- Mikrofon Seçici -->
+          <!-- Microphone Selector -->
           <div class="flex flex-col gap-1">
-            <label for="dcMicSelect" class="text-[10px] font-mono text-neutral-400">Fiziksel Mikrofon</label>
+            <label for="dcMicSelect" class="text-[10px] font-mono text-neutral-400">Physical Microphone</label>
             <select id="dcMicSelect" class="w-full bg-elevated border border-hairline rounded-md px-2 py-1 text-[11px] text-neutral-200 focus:outline-none focus:border-white/50"></select>
           </div>
 
-          <!-- Sanal Kablo Çıkışı -->
+          <!-- Virtual Cable Output -->
           <div class="flex flex-col gap-1">
-            <label for="dcOutputSelect" class="text-[10px] font-mono text-neutral-400">Sanal Kablo Çıkışı</label>
+            <label for="dcOutputSelect" class="text-[10px] font-mono text-neutral-400">Virtual Cable Output</label>
             <select id="dcOutputSelect" class="w-full bg-elevated border border-hairline rounded-md px-2 py-1 text-[11px] text-neutral-200 focus:outline-none focus:border-white/50"></select>
           </div>
 
-          <!-- Denge Slider'ları -->
+          <!-- Mix Balance Sliders -->
           <div class="flex flex-col gap-1.5 pt-1 border-t border-hairline">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-[11px] text-neutral-400 w-16">Mikrofon</span>
+              <span class="text-[11px] text-neutral-400 w-16">Mic</span>
               <input id="dcMicSlider" type="range" min="0" max="150" step="5" value="100" class="flex-1" />
-              <span id="dcMicVal" class="font-mono text-[10px] text-neutral-300 w-9 text-right">%100</span>
+              <span id="dcMicVal" class="font-mono text-[10px] text-neutral-300 w-9 text-right">100%</span>
             </div>
             <div class="flex items-center justify-between gap-2">
-              <span class="text-[11px] text-neutral-400 w-16">Piyano</span>
+              <span class="text-[11px] text-neutral-400 w-16">Piano</span>
               <input id="dcPianoSlider" type="range" min="15" max="120" step="5" value="85" class="flex-1" />
-              <span id="dcPianoVal" class="font-mono text-[10px] text-neutral-300 w-9 text-right">%85</span>
+              <span id="dcPianoVal" class="font-mono text-[10px] text-neutral-300 w-9 text-right">85%</span>
             </div>
           </div>
 
           <div class="pt-1.5 border-t border-hairline text-[10px] text-neutral-500 leading-relaxed">
-            Discord Giriş Aygıtı: <span class="text-neutral-300">CABLE Output (VB-Audio)</span>. Kendi sesiniz kulaklığınıza yankılanmaz.
+            Discord Input Device: <span class="text-neutral-300">CABLE Output (VB-Audio)</span>. Your voice will not echo back to your headphones.
           </div>
         </div>
       </div>
 
-      <!-- Ses -->
+      <!-- Volume -->
       <div class="flex items-center gap-1.5 bg-elevated border border-hairline rounded-lg px-2 py-1">
-        <button id="soundToggleBtn" class="text-neutral-200 hover:text-white transition cursor-pointer p-0.5" title="Dahili piyano sesini aç/kapat">
+        <button id="soundToggleBtn" class="text-neutral-200 hover:text-white transition cursor-pointer p-0.5" title="Toggle built-in piano audio">
           <svg id="soundOnIcon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/>
           </svg>
@@ -291,7 +291,7 @@
             <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6"/>
           </svg>
         </button>
-        <input id="volumeSlider" type="range" min="0" max="100" value="75" class="w-12 sm:w-14" title="Ses seviyesi" />
+        <input id="volumeSlider" type="range" min="0" max="100" value="75" class="w-12 sm:w-14" title="Volume" />
       </div>
     </div>
   </section>
@@ -302,41 +302,41 @@
     <div id="canvasWrapper" class="flex-1 relative min-h-0 w-full overflow-hidden">
       <canvas id="notesCanvas" class="block w-full h-full"></canvas>
 
-      <!-- Bekleme Modu Durum Göstergesi -->
+      <!-- Wait Mode Indicator -->
       <div id="waitIndicator" class="hidden absolute top-3 left-4 pointer-events-none items-center gap-2 px-3 py-1.5 rounded-full bg-white text-black shadow-lg text-xs font-semibold font-mono">
         <span class="w-2 h-2 rounded-full bg-black animate-ping"></span>
-        <span id="waitIndicatorText">Beklenen: C4</span>
+        <span id="waitIndicatorText">Expected: C4</span>
       </div>
 
-      <!-- El Renk Kılavuzu (Monokrom Lejant) -->
+      <!-- Hand Color Legend (Monochrome) -->
       <div class="absolute top-3 right-4 pointer-events-none hidden sm:flex items-center gap-3 px-2.5 py-1 rounded-full bg-panel/90 backdrop-blur-sm border border-hairline text-[10px] font-mono text-neutral-300">
         <span class="flex items-center gap-1.5">
           <span class="w-2.5 h-2.5 rounded-sm bg-white inline-block"></span>
-          <span id="legendRightText">Sağ El</span>
+          <span id="legendRightText">Right Hand</span>
         </span>
         <span class="flex items-center gap-1.5">
           <span class="w-2.5 h-2.5 rounded-sm bg-[#7A7A7A] border border-[#CCCCCC] inline-block"></span>
-          <span id="legendLeftText">Sol El</span>
+          <span id="legendLeftText">Left Hand</span>
         </span>
       </div>
     </div>
 
-    <!-- Vuruş Çizgisi (Hit Line) -->
+    <!-- Hit Line -->
     <div class="h-[2px] w-full bg-gradient-to-r from-neutral-700 via-white to-neutral-700 opacity-85 shrink-0 z-10"></div>
 
-    <!-- Alt Etkileşimli Piyano Klavyesi -->
+    <!-- Bottom Interactive Piano Keyboard -->
     <div id="pianoContainer" class="relative w-full h-[145px] sm:h-[175px] md:h-[195px] bg-black shrink-0 overflow-hidden select-none"></div>
 
-    <!-- Alt Kısayol Çubuğu -->
+    <!-- Bottom Shortcut Bar -->
     <footer class="h-7 shrink-0 bg-panel border-t border-hairline px-3 sm:px-5 flex items-center justify-between text-[10px] text-neutral-500 font-mono">
       <div class="truncate">
-        <span class="text-neutral-300">Boşluk</span> Oynat/Duraklat •
-        <span class="text-neutral-300">R</span> Başa Sar •
-        <span class="text-neutral-300">N</span> Sonraki Nota •
-        <span class="text-neutral-300">A-K</span> Klavye (<span class="text-neutral-300">Z/X</span> Oktav: <span id="kbdOctaveText" class="text-neutral-200">C4</span>)
+        <span class="text-neutral-300">Space</span> Play/Pause •
+        <span class="text-neutral-300">R</span> Restart •
+        <span class="text-neutral-300">N</span> Next Note •
+        <span class="text-neutral-300">A-K</span> Keyboard (<span class="text-neutral-300">Z/X</span> Octave: <span id="kbdOctaveText" class="text-neutral-200">C4</span>)
       </div>
       <div class="hidden sm:block shrink-0">
-        .mid dosyasını pencereye sürükleyip bırakabilirsiniz
+        Drag and drop any .mid file onto the window
       </div>
     </footer>
   </main>
@@ -365,9 +365,9 @@
     } from './storage.js';
 
     const DEMO_SONG_META = [
-      { id: 'fur_elise', title: 'Für Elise (Başlangıç)' },
-      { id: 'twinkle', title: 'Twinkle Twinkle (İki El)' },
-      { id: 'canon_d', title: 'Canon in D (Basit)' },
+      { id: 'fur_elise', title: 'Für Elise (Beginner)' },
+      { id: 'twinkle', title: 'Twinkle Twinkle (Both Hands)' },
+      { id: 'canon_d', title: 'Canon in D (Simple)' },
     ];
 
     // ==========================================================================
@@ -489,7 +489,7 @@
         dom.audioStatusBadge.classList.remove('hidden', 'opacity-0');
         dom.audioStatusBadge.classList.add('flex');
         dom.audioStatusDot.className = 'w-1.5 h-1.5 rounded-full bg-white animate-pulse shrink-0';
-        dom.audioStatusText.textContent = 'Sesler yükleniyor...';
+        dom.audioStatusText.textContent = 'Loading sounds...';
       } else if (status === 'ready') {
         dom.audioStatusBadge.classList.add('opacity-0');
         setTimeout(() => {
@@ -500,7 +500,7 @@
         dom.audioStatusBadge.classList.remove('hidden', 'opacity-0');
         dom.audioStatusBadge.classList.add('flex');
         dom.audioStatusDot.className = 'w-1.5 h-1.5 rounded-full bg-neutral-500 shrink-0';
-        dom.audioStatusText.textContent = 'Ses yüklenemedi';
+        dom.audioStatusText.textContent = 'Failed to load audio';
       }
     }
 
@@ -572,7 +572,7 @@
     function updateMidiMonitor(midi, flash = true) {
       state.lastMonitorMidi = midi;
       const name = formatNoteName(midi, state.notation);
-      dom.midiMonitorText.textContent = `Tuş: ${name} (${midi})`;
+      dom.midiMonitorText.textContent = `Key: ${name} (${midi})`;
 
       if (!flash) return;
       dom.midiMonitorBadge.classList.remove('border-hairline', 'text-neutral-400');
@@ -681,8 +681,8 @@
           ? 'view-btn px-2 py-1 rounded-md text-xs font-medium transition cursor-pointer bg-white text-black'
           : 'view-btn px-2 py-1 rounded-md text-xs font-medium transition cursor-pointer text-neutral-400 hover:text-neutral-100';
       });
-      dom.legendRightText.textContent = isSheet ? 'Üst: Sağ El' : 'Sağ El';
-      dom.legendLeftText.textContent = isSheet ? 'Alt: Sol El' : 'Sol El';
+      dom.legendRightText.textContent = isSheet ? 'Top: Right Hand' : 'Right Hand';
+      dom.legendLeftText.textContent = isSheet ? 'Bottom: Left Hand' : 'Left Hand';
     }
 
     function setViewMode(mode) {
@@ -700,7 +700,7 @@
     // ==========================================================================
     function updateSoundModeUI() {
       const isPiano = state.soundMode === 'piano';
-      dom.soundModeText.textContent = isPiano ? 'Piyano Sesi' : 'Uygulama Sesi';
+      dom.soundModeText.textContent = isPiano ? 'Piano Audio' : 'App Audio';
       dom.soundModeBtn.className = isPiano
         ? 'flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-medium transition cursor-pointer bg-white text-black border-white'
         : 'flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-medium transition cursor-pointer bg-elevated hover:bg-neutral-800 text-neutral-200 border-hairline';
@@ -730,17 +730,17 @@
         dom.dcGroup.className = 'flex items-center rounded-lg border border-white bg-white overflow-hidden';
         dom.dcToggleBtn.className = 'flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium transition cursor-pointer text-black hover:bg-neutral-200';
         dom.dcDot.className = 'w-1.5 h-1.5 rounded-full bg-black animate-pulse shrink-0';
-        dom.dcText.textContent = 'DC Yayında';
+        dom.dcText.textContent = 'Discord Live';
         dom.dcMenuBtn.className = 'px-1.5 py-1 border-l border-black/20 text-black/70 hover:text-black hover:bg-neutral-200 transition cursor-pointer';
       } else {
         dom.dcGroup.className = 'flex items-center rounded-lg border border-hairline bg-elevated overflow-hidden';
         dom.dcToggleBtn.className = 'flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium transition cursor-pointer text-neutral-200 hover:bg-neutral-800';
         dom.dcDot.className = 'w-1.5 h-1.5 rounded-full bg-neutral-500 shrink-0';
-        dom.dcText.textContent = 'DC Yayın';
+        dom.dcText.textContent = 'Discord Mix';
         dom.dcMenuBtn.className = 'px-1.5 py-1 border-l border-hairline text-neutral-400 hover:text-white hover:bg-neutral-800 transition cursor-pointer';
       }
 
-      dom.dcMicToggleBtn.textContent = state.dc.includeMic ? 'Açık' : 'Kapalı';
+      dom.dcMicToggleBtn.textContent = state.dc.includeMic ? 'On' : 'Off';
       dom.dcMicToggleBtn.className = state.dc.includeMic
         ? 'px-2 py-0.5 rounded-md border text-[11px] font-mono transition cursor-pointer bg-white text-black border-white'
         : 'px-2 py-0.5 rounded-md border text-[11px] font-mono transition cursor-pointer bg-matte text-neutral-500 border-hairline';
@@ -748,9 +748,9 @@
       const micPct = Math.round(state.dc.micLevel * 100);
       const pianoPct = Math.round(state.dc.pianoLevel * 100);
       dom.dcMicSlider.value = String(micPct);
-      dom.dcMicVal.textContent = `%${micPct}`;
+      dom.dcMicVal.textContent = `${micPct}%`;
       dom.dcPianoSlider.value = String(pianoPct);
-      dom.dcPianoVal.textContent = `%${pianoPct}`;
+      dom.dcPianoVal.textContent = `${pianoPct}%`;
     }
 
     async function refreshDcDeviceSelects() {
@@ -760,7 +760,7 @@
       if (!inputs.length) {
         const opt = document.createElement('option');
         opt.value = '';
-        opt.textContent = 'Fiziksel mikrofon bulunamadı';
+        opt.textContent = 'No physical microphone found';
         dom.dcMicSelect.appendChild(opt);
       } else {
         for (const mic of inputs) {
@@ -780,14 +780,14 @@
       if (!outputs.length) {
         const opt = document.createElement('option');
         opt.value = '';
-        opt.textContent = 'Ses çıkışı bulunamadı';
+        opt.textContent = 'No audio output found';
         dom.dcOutputSelect.appendChild(opt);
       } else {
         const sortedOut = [...outputs].sort((a, b) => Number(b.isVirtual) - Number(a.isVirtual));
         for (const out of sortedOut) {
           const opt = document.createElement('option');
           opt.value = out.deviceId;
-          opt.textContent = out.isVirtual ? `[Sanal] ${out.label}` : out.label;
+          opt.textContent = out.isVirtual ? `[Virtual] ${out.label}` : out.label;
           dom.dcOutputSelect.appendChild(opt);
         }
         const bestOut = synth.pickBestVirtualOutput(outputs, state.dc.outputDeviceId);
@@ -797,7 +797,7 @@
         } else {
           const placeholder = document.createElement('option');
           placeholder.value = '';
-          placeholder.textContent = 'VB-Cable bulunamadı — kurup Yenile deyin';
+          placeholder.textContent = 'VB-Cable not found — install & click Refresh';
           dom.dcOutputSelect.insertBefore(placeholder, dom.dcOutputSelect.firstChild);
           dom.dcOutputSelect.value = '';
         }
@@ -809,7 +809,7 @@
       if (synth.dcEnabled) {
         synth.disableDcBroadcast();
         updateDcUI();
-        showToast('Discord yayını kapatıldı');
+        showToast('Discord mix stopped');
         return;
       }
 
@@ -820,16 +820,16 @@
         saveDcSettings(state.dc);
         updateDcUI();
         const micNote = res.mic ? ` + ${res.mic.label}` : '';
-        showToast(`DC Yayında: ${res.output.label}${micNote}`);
+        showToast(`Discord Live: ${res.output.label}${micNote}`);
       } else if (res.reason === 'no_virtual_device') {
         updateDcUI();
         await refreshDcDeviceSelects();
         setDcMenuOpen(true);
-        showToast('VB-Cable (CABLE Input) bulunamadı — önce VB-Cable kurun', true);
+        showToast('VB-Cable (CABLE Input) not found — please install VB-Cable first', true);
       } else if (res.reason === 'unsupported') {
-        showToast('Bu ortam sanal ses yönlendirmesini desteklemiyor.', true);
+        showToast('This environment does not support virtual audio routing.', true);
       } else {
-        showToast('Discord yayını başlatılamadı.', true);
+        showToast('Failed to start Discord mix.', true);
       }
     }
 
@@ -896,8 +896,8 @@
           const delBtn = document.createElement('button');
           delBtn.type = 'button';
           delBtn.dataset.deleteSongId = record.id;
-          delBtn.title = `"${record.title}" parçasını sil`;
-          delBtn.setAttribute('aria-label', `${record.title} parçasını sil`);
+          delBtn.title = `Delete "${record.title}"`;
+          delBtn.setAttribute('aria-label', `Delete ${record.title}`);
           delBtn.className = 'w-5 h-5 shrink-0 flex items-center justify-center rounded text-neutral-500 hover:text-white hover:bg-neutral-700/80 transition cursor-pointer font-mono text-sm leading-none';
           delBtn.textContent = '×';
           delBtn.addEventListener('click', (e) => {
@@ -920,7 +920,7 @@
         state.currentSongId = songId;
         saveLastSongId(songId);
         loadSong(songObj);
-        if (notify) showToast(`Yüklendi: ${songObj.title}`);
+        if (notify) showToast(`Loaded: ${songObj.title}`);
         return true;
       }
 
@@ -932,10 +932,10 @@
           state.currentSongId = saved.id;
           saveLastSongId(saved.id);
           loadSong(parsed);
-          if (notify) showToast(`Yüklendi: ${parsed.title}`);
+          if (notify) showToast(`Loaded: ${parsed.title}`);
           return true;
         } catch (err) {
-          showToast(err.message || 'Kayıtlı MIDI okunamadı.', true);
+          showToast(err.message || 'Could not read saved MIDI.', true);
         }
       }
       return false;
@@ -952,9 +952,9 @@
         } else {
           renderSongDropdown();
         }
-        showToast(`"${target.title}" silindi`);
+        showToast(`Deleted "${target.title}"`);
       } catch (_) {
-        showToast('Parça silinirken hata oluştu.', true);
+        showToast('Failed to delete song.', true);
       }
     }
 
@@ -1091,12 +1091,12 @@
         return;
       }
 
-      const otherLabel = state.handMode === 'right' ? 'Sol El' : 'Sağ El';
+      const otherLabel = state.handMode === 'right' ? 'Left Hand' : 'Right Hand';
       dom.autoAccompanyBtn.classList.remove('hidden');
       dom.autoAccompanyBtn.classList.add('flex');
       dom.autoAccompanyText.textContent = state.autoPlayOtherHand
-        ? `${otherLabel}: Oto`
-        : `${otherLabel}: Sessiz`;
+        ? `${otherLabel}: Auto`
+        : `${otherLabel}: Mute`;
 
       if (state.autoPlayOtherHand) {
         dom.autoAccompanyBtn.className = 'flex items-center gap-1.5 px-2.5 h-8 rounded-lg border text-xs font-medium transition cursor-pointer bg-elevated hover:bg-neutral-800 text-neutral-100 border-white/45';
@@ -1172,7 +1172,7 @@
       const baseBpm = state.song.bpm || 120;
       const effectiveBpm = Math.max(1, Math.round(baseBpm * state.speed));
       dom.speedSlider.value = String(pct);
-      dom.speedValueText.textContent = `%${pct}`;
+      dom.speedValueText.textContent = `${pct}%`;
       dom.bpmValueText.textContent = `${effectiveBpm} BPM`;
     }
 
@@ -1259,7 +1259,7 @@
           state.targetChord = [];
           updatePlayPauseUI();
           syncKeyVisuals();
-          showToast('Parça tamamlandı!');
+          showToast('Song complete!');
         }
 
         updateProgressUI();
@@ -1374,7 +1374,7 @@
 
     dom.rangeToggleBtn.addEventListener('click', () => {
       state.full88Keys = !state.full88Keys;
-      dom.rangeToggleText.textContent = state.full88Keys ? '88 Tuş' : '61 Tuş';
+      dom.rangeToggleText.textContent = state.full88Keys ? '88 Keys' : '61 Keys';
       buildKeyboard();
       dom.rangeToggleBtn.blur();
     });
@@ -1518,9 +1518,9 @@
 
           state.currentSongId = savedId || '__temp__';
           loadSong(parsed);
-          showToast(`"${parsed.title}" kaydedildi (${parsed.notes.length} nota)`);
+          showToast(`Saved "${parsed.title}" (${parsed.notes.length} notes)`);
         } catch (err) {
-          showToast(err.message || 'MIDI dosyası okunamadı.', true);
+          showToast(err.message || 'Could not read MIDI file.', true);
         }
       };
       reader.readAsArrayBuffer(file);

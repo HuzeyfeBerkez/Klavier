@@ -362,7 +362,7 @@ export class PianoSynth {
       .filter((d) => d.kind === 'audiooutput' && d.deviceId && d.deviceId !== 'default' && d.deviceId !== 'communications')
       .map((d, idx) => ({
         deviceId: d.deviceId,
-        label: d.label || `Ses Çıkışı ${idx + 1}`,
+        label: d.label || `Audio Output ${idx + 1}`,
         isVirtual: this.isVirtualOutputLabel(d.label || ''),
       }));
 
@@ -372,7 +372,7 @@ export class PianoSynth {
       .filter((d) => !this.isVirtualInputLabel(d.label || ''))
       .map((d, idx) => ({
         deviceId: d.deviceId,
-        label: d.label || `Mikrofon ${idx + 1}`,
+        label: d.label || `Microphone ${idx + 1}`,
       }));
 
     return { outputs, inputs };

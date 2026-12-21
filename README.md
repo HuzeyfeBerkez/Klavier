@@ -1,30 +1,38 @@
 # Klavier
 
-Minimalist, siyah-beyaz tasarımlı, tamamen **offline** çalışan interaktif piyano eğitmeni ve Windows masaüstü uygulaması.
+A minimalist, monochrome, **100% offline** interactive piano trainer and native Windows desktop application.
 
-## Özellikler
+## Features
 
-- **88 Tuşlu Çok Katmanlı Grand Piano Sesi**: `darosh/samples-piano` (Salamander Grand Piano V3 — OGG) kaynağından 5 gerçek dinamik katman (`v2`, `v5`, `v8`, `v12`, `v15` — 150 orijinal OGG kaydı) ile tuş basma şiddetine (velocity) duyarlı, filtresiz doğal piyano sesi ve Sustain Pedal (MIDI CC 64) desteği.
-- **Web MIDI API Desteği**: USB-MIDI dijital piyanoları (tüm kanallar) otomatik algılar; canlı nota monitörü ve gerçek zamanlı tepki sunar.
-- **Bekleme Modu (Wait Mode) & El Seçimi**: Doğru tuşa basana kadar akışı bekletme, **İki El / Sağ El / Sol El** seçimi ve tek el modunda diğer elin otomatik eşliğini açıp kapatabilme.
-- **Şelale & Porte Görünümleri**: Parıltılı düşen notalar (**Şelale**) ve Sol/Fa anahtarlı klasik Büyük Porte (**Porte**) nota okuma görünümü.
-- **Değiştirilebilir Nota Gösterimi**: `C D E` ve `Do Re Mi` arasında anında geçiş.
-- **BPM / Hız Kontrolü & Kalıcı MIDI Kütüphanesi**: `%25`–`%150` arası perde bozulmadan hız ayarı ve sürükle-bırak `.mid` dosyalarını tarayıcının IndexedDB deposunda kalıcı saklama.
-- **Ses Modu & Dahili Discord Mikseri**: `Uygulama Sesi / Piyano Sesi` geçişi ve VB-Cable üzerinden tek tıkla mikrofon + piyano yayını (`DC Yayın`).
-- **%100 Offline Masaüstü Uygulaması**: [Klavier.exe](./Klavier.exe), Microsoft Edge WebView2 ile yerel sunucu gerektirmeden doğrudan çalışır.
+- **88-Key Multi-Velocity Grand Piano Audio**: Powered by 5 genuine dynamic velocity layers (`v2`, `v5`, `v8`, `v12`, `v15` — 150 untouched OGG recordings) from [`darosh/samples-piano`](https://github.com/darosh/samples-piano) (Salamander Grand Piano V3), delivering expressive velocity-sensitive piano dynamics and full Sustain Pedal (MIDI CC 64) support with zero artificial effects.
+- **Web MIDI API Support**: Automatically detects USB-MIDI digital pianos across all 16 channels with a live note monitor and low-latency response.
+- **Wait Mode & Hand Practice**: Pauses song playback until you hit the expected notes, with **Both Hands / Right Hand / Left Hand** selection and a single-hand auto-accompaniment toggle (`Auto / Mute`).
+- **Waterfall & Grand Staff Views**: Switch seamlessly between falling notes with monochrome key-hit sparkles (**Waterfall**) and classic scrolling Treble/Bass clef sheet music (**Staff**).
+- **Switchable Note Notation**: Toggle instantly between `C D E` and Solfege (`Do Re Mi`) across the live monitor, piano keys, falling notes, and staff labels.
+- **Speed / BPM Control & Persistent MIDI Library**: Adjust tempo from `25%` to `150%` without pitch distortion, and drag-and-drop `.mid` / `.midi` files into a persistent IndexedDB library.
+- **Audio Mode & Built-in Discord Mixer**: Switch between `App Audio` and `Piano Audio` (muting local MIDI synth while keeping single-hand accompaniment active), and mix piano + microphone audio to Discord in one click via VB-Cable (`Discord Mix`).
+- **Serverless Desktop App**: [Klavier.exe](./Klavier.exe) launches directly via Microsoft Edge WebView2 with no local server or internet connection required.
 
-## Çalıştırma
+## Getting Started
 
-Windows'ta doğrudan `Klavier.exe` dosyasına çift tıklayarak başlatabilirsiniz (Microsoft Edge WebView2 Runtime gerektirir).
+On Windows, simply double-click `Klavier.exe` (requires Microsoft Edge WebView2 Runtime, pre-installed on Windows 10/11).
 
-## Proje Yapısı
+## Keyboard Shortcuts
 
-- `Klavier.exe` — Sunucusuz Windows WebView2 masaüstü başlatıcısı (`libs/desktop/KlavierApp.cs`)
-- `index.html`, `style.css` — Ana arayüz ve monokrom tasarım
-- `audio.js` — 5 katmanlı 88 tuşlu Tone.js OGG piyano motoru ve dahili Discord mikseri
-- `midi.js` — Standart MIDI (.mid) ayrıştırıcısı, hazır demo parçalar ve Web MIDI API denetleyicisi
-- `canvas.js` — Şelale görünümü ve interaktif piyano klavyesi
-- `sheet.js` — Akan Büyük Porte (Grand Staff) motoru
-- `storage.js` — IndexedDB MIDI kütüphanesi ve yerel ayar kalıcılığı
-- `assets/piano/` — 5 dinamik katmanlı Salamander Grand Piano V3 OGG örnekleri (`CC BY 3.0`, Alexander Holm)
-- `libs/` — Yerel `Tone.js`, `tailwind.js`, WebView2 bileşenleri ve masaüstü kaynak kodu
+- `Space` — Play / Pause
+- `R` — Restart song
+- `N` — Skip expected note
+- `A–K` / `W, E, T, Y, U` — Play piano keys from your computer keyboard
+- `Z / X` — Shift keyboard octave down / up
+
+## Project Structure
+
+- `Klavier.exe` — Serverless Windows WebView2 launcher ([`libs/desktop/KlavierApp.cs`](./libs/desktop/KlavierApp.cs))
+- `index.html`, `style.css` — Main interface and monochrome styling
+- `audio.js` — 5-layer 88-key Tone.js OGG piano engine and built-in Discord audio mixer
+- `midi.js` — Standard MIDI (`.mid`) parser, built-in practice songs, and Web MIDI API controller
+- `canvas.js` — 60 FPS Waterfall renderer with particle sparkles and interactive keyboard
+- `sheet.js` — Scrolling Grand Staff sheet music renderer
+- `storage.js` — IndexedDB MIDI library and `localStorage` preference persistence
+- `assets/piano/` — 5 dynamic velocity layers of Salamander Grand Piano V3 OGG samples (`CC BY 3.0`, Alexander Holm)
+- `libs/` — Bundled `Tone.js`, `tailwind.js`, WebView2 assemblies, and desktop wrapper source

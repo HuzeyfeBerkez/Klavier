@@ -147,7 +147,7 @@ export class PianoKeyboard {
         .sort((a, b) => a - b)
         .map((m) => formatNoteName(m, notation))
         .join(' + ');
-      this.waitIndicatorText.textContent = `Beklenen: ${names}`;
+      this.waitIndicatorText.textContent = `Expected: ${names}`;
       this.waitIndicator.classList.remove('hidden');
       this.waitIndicator.classList.add('flex');
     } else {

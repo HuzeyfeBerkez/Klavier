@@ -19,7 +19,7 @@ function openDB() {
   if (dbPromise) return dbPromise;
   dbPromise = new Promise((resolve, reject) => {
     if (typeof indexedDB === 'undefined') {
-      reject(new Error('Tarayıcı IndexedDB desteklemiyor.'));
+      reject(new Error('Browser does not support IndexedDB.'));
       return;
     }
     const request = indexedDB.open(DB_NAME, DB_VERSION);
@@ -33,7 +33,7 @@ function openDB() {
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => {
       dbPromise = null;
-      reject(request.error || new Error('IndexedDB açılamadı.'));
+      reject(request.error || new Error('Failed to open IndexedDB.'));
     };
   });
   return dbPromise;
@@ -53,7 +53,7 @@ export async function saveMidiSong({ fileName, title, data }) {
     const tx = db.transaction(STORE_NAME, 'readwrite');
     tx.objectStore(STORE_NAME).put(record);
     tx.oncomplete = () => resolve(record);
-    tx.onerror = () => reject(tx.error || new Error('MIDI kaydedilemedi.'));
+    tx.onerror = () => reject(tx.error || new Error('Failed to save MIDI.'));
   });
 }
 
@@ -67,7 +67,7 @@ export async function getAllMidiSongs() {
       items.sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0));
       resolve(items);
     };
-    req.onerror = () => reject(req.error || new Error('Kayıtlı MIDI listesi okunamadı.'));
+    req.onerror = () => reject(req.error || new Error('Failed to read saved MIDI list.'));
   });
 }
 
@@ -77,7 +77,7 @@ export async function getMidiSong(id) {
     const tx = db.transaction(STORE_NAME, 'readonly');
     const req = tx.objectStore(STORE_NAME).get(id);
     req.onsuccess = () => resolve(req.result || null);
-    req.onerror = () => reject(req.error || new Error('MIDI kaydı okunamadı.'));
+    req.onerror = () => reject(req.error || new Error('Failed to read MIDI record.'));
   });
 }
 
@@ -87,7 +87,7 @@ export async function deleteMidiSong(id) {
     const tx = db.transaction(STORE_NAME, 'readwrite');
     tx.objectStore(STORE_NAME).delete(id);
     tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error || new Error('MIDI silinemedi.'));
+    tx.onerror = () => reject(tx.error || new Error('Failed to delete MIDI.'));
   });
 }
 

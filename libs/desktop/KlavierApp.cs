@@ -95,7 +95,7 @@ namespace KlavierDesktop
         {
             _appDir = appDir;
 
-            Text = "Klavier — Monokrom Piyano Eğitmeni";
+            Text = "Klavier — Monochrome Piano Trainer";
             BackColor = Color.FromArgb(10, 10, 10);
             StartPosition = FormStartPosition.CenterScreen;
             ClientSize = new Size(1280, 800);
@@ -192,9 +192,9 @@ namespace KlavierDesktop
             catch (WebView2RuntimeNotFoundException)
             {
                 MessageBox.Show(
-                    "Klavier'i çalıştırmak için Microsoft Edge WebView2 Runtime gereklidir.\n" +
-                    "Lütfen Microsoft Edge WebView2 Runtime kurup tekrar deneyin.",
-                    "Klavier — WebView2 Bulunamadı",
+                    "Microsoft Edge WebView2 Runtime is required to run Klavier.\n" +
+                    "Please install Microsoft Edge WebView2 Runtime and try again.",
+                    "Klavier — WebView2 Not Found",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error
                 );
@@ -203,8 +203,8 @@ namespace KlavierDesktop
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    "Klavier başlatılırken bir hata oluştu:\n" + ex.Message,
-                    "Klavier — Başlatma Hatası",
+                    "An error occurred while starting Klavier:\n" + ex.Message,
+                    "Klavier — Startup Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error
                 );

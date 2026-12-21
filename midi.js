@@ -27,7 +27,7 @@ export function formatNoteName(midi, notation = 'cde') {
 // ============================================================================
 // 2. PURE JS STANDARD MIDI FILE (.mid) AYRIŞTIRICISI (SMF Type 0 & Type 1)
 // ============================================================================
-export function parseMidiFile(arrayBuffer, fallbackTitle = 'Yüklenen MIDI') {
+export function parseMidiFile(arrayBuffer, fallbackTitle = 'Uploaded MIDI') {
   const data = new DataView(arrayBuffer);
   let offset = 0;
 
@@ -60,7 +60,7 @@ export function parseMidiFile(arrayBuffer, fallbackTitle = 'Yüklenen MIDI') {
   }
 
   if (arrayBuffer.byteLength < 14 || readString(4) !== 'MThd') {
-    throw new Error('Geçersiz MIDI dosyası (MThd başlığı bulunamadı).');
+    throw new Error('Invalid MIDI file (MThd header not found).');
   }
 
   const headerLen = readUint32();
@@ -70,7 +70,7 @@ export function parseMidiFile(arrayBuffer, fallbackTitle = 'Yüklenen MIDI') {
   offset = 8 + headerLen;
 
   if (division & 0x8000) {
-    throw new Error('SMPTE zaman kodlu MIDI dosyaları desteklenmiyor.');
+    throw new Error('SMPTE time-coded MIDI files are not supported.');
   }
   const ticksPerBeat = division || 480;
 
@@ -230,7 +230,7 @@ export function parseMidiFile(arrayBuffer, fallbackTitle = 'Yüklenen MIDI') {
   }
 
   if (notes.length === 0) {
-    throw new Error('MIDI dosyasında çalınabilir nota bulunamadı.');
+    throw new Error('No playable notes found in MIDI file.');
   }
 
   // Başlangıç boşluğunu kırp (ilk nota 0.7 sn'de gelsin)
@@ -378,7 +378,7 @@ export function buildDemoSong(title, bpm, items) {
 
 export const DEMO_SONGS = {
   fur_elise: () =>
-    buildDemoSong('Für Elise (Başlangıç)', 112, [
+    buildDemoSong('Für Elise (Beginner)', 112, [
       // 1. Cümle (Sağ El)
       [76, 0, 0.5, 'right'], [75, 0.5, 0.5, 'right'],
       [76, 1, 0.5, 'right'], [75, 1.5, 0.5, 'right'], [76, 2, 0.5, 'right'], [71, 2.5, 0.5, 'right'], [74, 3, 0.5, 'right'], [72, 3.5, 0.5, 'right'],
@@ -409,7 +409,7 @@ export const DEMO_SONGS = {
     ]),
 
   twinkle: () =>
-    buildDemoSong('Twinkle Twinkle (İki El)', 104, [
+    buildDemoSong('Twinkle Twinkle (Both Hands)', 104, [
       // C C G G A A G-
       [60, 0, 1, 'right'], [60, 1, 1, 'right'], [67, 2, 1, 'right'], [67, 3, 1, 'right'],
       [69, 4, 1, 'right'], [69, 5, 1, 'right'], [67, 6, 2, 'right'],
@@ -442,7 +442,7 @@ export const DEMO_SONGS = {
     ]),
 
   canon_d: () =>
-    buildDemoSong('Canon in D (Basit)', 84, [
+    buildDemoSong('Canon in D (Simple)', 84, [
       // Bölüm 1: Klasik armoni yürüyüşü (D - A - Bm - F#m - G - D - G - A)
       [66, 0, 2, 'right'], [50, 0, 2, 'left', 0.62], [57, 1, 1, 'left', 0.55],
       [64, 2, 2, 'right'], [45, 2, 2, 'left', 0.62], [52, 3, 1, 'left', 0.55],
@@ -483,7 +483,7 @@ export class MidiController {
     if (!navigator.requestMIDIAccess) {
       this.onStatusChange?.({
         connected: false,
-        text: 'Tarayıcı MIDI Desteklemiyor',
+        text: 'Browser Does Not Support MIDI',
       });
       return;
     }
@@ -494,7 +494,7 @@ export class MidiController {
     } catch (_) {
       this.onStatusChange?.({
         connected: false,
-        text: 'MIDI İzni Yok — Klavye Aktif',
+        text: 'MIDI Permission Denied — Keyboard Active',
       });
     }
   }
@@ -505,7 +505,7 @@ export class MidiController {
 
     for (const input of this.midiAccess.inputs.values()) {
       if (input.state === 'connected') {
-        connectedNames.push(input.name || 'USB MIDI Cihazı');
+        connectedNames.push(input.name || 'USB MIDI Device');
         input.onmidimessage = this._handleMidiMessage;
       } else {
         input.onmidimessage = null;
@@ -517,13 +517,13 @@ export class MidiController {
         connected: true,
         text:
           connectedNames.length === 1
-            ? `MIDI Bağlı: ${connectedNames[0]}`
-            : `MIDI Bağlı (${connectedNames.length} Cihaz)`,
+            ? `MIDI Connected: ${connectedNames[0]}`
+            : `MIDI Connected (${connectedNames.length} Devices)`,
       });
     } else {
       this.onStatusChange?.({
         connected: false,
-        text: 'MIDI Bulunamadı — Klavye Aktif',
+        text: 'No MIDI Found — Keyboard Active',
       });
     }
   }
