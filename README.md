@@ -21,10 +21,12 @@
 - **Audio Mode & Built-in Virtual Mic Output**: Switch between `App Audio` and `Piano Audio` (muting local MIDI synth while keeping single-hand accompaniment active), or route piano + microphone audio into **any app's microphone input** (Discord, Zoom, Teams, OBS, Meet, etc.) in one click — see the [**Virtual Mic Setup Guide**](./docs/virtual-mic-guide.md).
 - **Serverless & 100% Offline**: [Klavier.exe](./Klavier.exe) launches directly via Microsoft Edge WebView2 with no local server, no background downloads, and no internet connection required.
 
-## Getting Started
+## Download & Getting Started
 
-1. Download the repository (`Code → Download ZIP`) and extract it.
-2. Double-click **`Klavier.exe`** (requires Microsoft Edge WebView2 Runtime, pre-installed on Windows 10/11).
+1. Download the latest Windows release package:
+   👉 [**Download Klavier.zip**](https://github.com/HuzeyfeBerkez/Klavier/releases/latest/download/Klavier.zip) *(or browse all versions on the [Releases](https://github.com/HuzeyfeBerkez/Klavier/releases) page)*
+2. Extract **`Klavier.zip`** — you will get a clean **`Klavier/`** folder.
+3. Double-click **`Klavier.exe`** inside the folder (requires Microsoft Edge WebView2 Runtime, pre-installed on Windows 10/11).
 
 ## Virtual Mic Output (Play Piano into Any Microphone Input)
 
