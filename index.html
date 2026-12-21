@@ -1,0 +1,1661 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Klavier — Monokrom Piyano Eğitmeni</title>
+
+  <!-- Yerel Tailwind CSS (Tamamen Offline) -->
+  <script src="./libs/tailwind.js"></script>
+
+  <!-- Yerel Tone.js (Salamander Grand Piano Sampler, Reverb & Limiter) -->
+  <script src="./libs/Tone.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Consolas', 'monospace'],
+          },
+          colors: {
+            matte: '#0A0A0A',
+            panel: '#141414',
+            elevated: '#1C1C1C',
+            hairline: '#262626',
+          },
+        },
+      },
+    };
+  </script>
+
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body class="h-screen w-screen flex flex-col bg-matte text-neutral-100 font-sans antialiased">
+
+  <!-- Sürükle-Bırak MIDI Katmanı -->
+  <div id="dropOverlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 backdrop-blur-sm border-2 border-dashed border-white/60 m-3 rounded-2xl pointer-events-none">
+    <div class="text-center px-6 py-8">
+      <div class="w-14 h-14 mx-auto mb-4 rounded-full border border-white/30 flex items-center justify-center bg-white/5">
+        <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 16V4m0 0l-4 4m4-4l4 4M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2"/>
+        </svg>
+      </div>
+      <p class="text-lg font-medium tracking-tight text-white">MIDI Dosyasını Buraya Bırakın</p>
+      <p class="text-xs text-neutral-400 mt-1">.mid veya .midi dosyaları kalıcı kütüphaneye kaydedilir</p>
+    </div>
+  </div>
+
+  <!-- Bildirim (Toast) Alanı -->
+  <div id="toastContainer" class="fixed top-16 right-4 z-40 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ÜST BAR: Marka, MIDI Durumu, Canlı MIDI Monitör, Parça Listesi & Dosya -->
+  <header class="h-14 shrink-0 bg-panel border-b border-hairline px-3 sm:px-5 flex items-center justify-between gap-2 sm:gap-3 z-30">
+    <!-- Sol: Logo, MIDI Bağlantı Durumu ve Canlı MIDI Monitör -->
+    <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="w-7 h-7 rounded-md bg-white text-black flex items-center justify-center font-mono font-bold text-xs tracking-tighter">
+          KL
+        </div>
+        <span class="font-semibold text-sm tracking-tight hidden md:inline">KLAVIER</span>
+      </div>
+
+      <div class="h-4 w-px bg-hairline hidden md:block"></div>
+
+      <!-- MIDI Bağlantı Rozeti -->
+      <div id="midiStatusBadge" class="flex items-center gap-2 px-2.5 py-1 rounded-full bg-elevated border border-hairline text-xs text-neutral-400 min-w-0 max-w-[160px] sm:max-w-[230px]" title="Web MIDI API cihaz durumu">
+        <span id="midiStatusDot" class="w-2 h-2 rounded-full bg-neutral-600 shrink-0"></span>
+        <span id="midiStatusText" class="truncate font-mono text-[11px]">MIDI Bekleniyor</span>
+      </div>
+
+      <!-- Canlı MIDI Monitör Rozeti -->
+      <div id="midiMonitorBadge" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-matte border border-hairline font-mono text-[11px] text-neutral-400 shrink-0 transition-colors duration-100" title="Son basılan tuşun canlı MIDI sinyali">
+        <span class="w-1.5 h-1.5 rounded-full bg-neutral-600 transition-colors duration-100" id="midiMonitorDot"></span>
+        <span id="midiMonitorText">Tuş: —</span>
+      </div>
+
+      <!-- Piyano Örnekleri Yükleme Durumu -->
+      <div id="audioStatusBadge" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-matte border border-hairline font-mono text-[11px] text-neutral-400 shrink-0 transition-opacity duration-300" title="Salamander Grand Piano örnek yükleme durumu">
+        <span id="audioStatusDot" class="w-1.5 h-1.5 rounded-full bg-white animate-pulse shrink-0"></span>
+        <span id="audioStatusText">Sesler yükleniyor...</span>
+      </div>
+    </div>
+
+    <!-- Sağ: Şarkı Kütüphanesi Açılır Menü, MIDI Yükle ve Klavye Boyutu -->
+    <div class="flex items-center gap-2 shrink-0">
+      <div id="songDropdown" class="relative">
+        <button id="songDropdownBtn" type="button" class="flex items-center justify-between gap-2 bg-elevated hover:bg-neutral-800 border border-hairline text-neutral-100 text-xs rounded-lg pl-3 pr-2.5 py-1.5 focus:outline-none focus:border-white/50 transition cursor-pointer w-[160px] sm:w-[220px]" aria-haspopup="listbox" aria-expanded="false" title="Parça seçin veya kayıtlı MIDI dosyalarını yönetin">
+          <span id="songDropdownLabel" class="truncate text-left">Für Elise (Başlangıç)</span>
+          <svg class="w-3.5 h-3.5 text-neutral-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+          </svg>
+        </button>
+
+        <!-- Açılır Parça Listesi (Hazır Parçalar + Kalıcı IndexedDB MIDI'ler) -->
+        <div id="songDropdownMenu" class="hidden absolute right-0 mt-1.5 w-64 max-h-80 overflow-y-auto rounded-lg bg-panel border border-hairline shadow-2xl py-1 z-50" role="listbox">
+          <div class="px-2.5 py-1 text-[10px] font-mono uppercase tracking-wider text-neutral-500">
+            Hazır Parçalar
+          </div>
+          <div id="songListDemo" class="flex flex-col"></div>
+
+          <div id="songListSavedSection" class="hidden border-t border-hairline mt-1 pt-1">
+            <div class="px-2.5 py-1 text-[10px] font-mono uppercase tracking-wider text-neutral-500">
+              Kayıtlı MIDI'ler
+            </div>
+            <div id="songListSaved" class="flex flex-col"></div>
+          </div>
+        </div>
+      </div>
+
+      <input type="file" id="midiFileInput" accept=".mid,.midi" class="hidden" />
+      <button id="uploadMidiBtn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white text-black hover:bg-neutral-200 active:scale-[0.98] text-xs font-medium transition cursor-pointer">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0-12L8 8m4-4l4 4"/>
+        </svg>
+        <span class="hidden sm:inline">MIDI Yükle</span>
+      </button>
+
+      <button id="rangeToggleBtn" class="hidden lg:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-elevated hover:bg-neutral-800 border border-hairline text-neutral-300 text-xs font-mono transition cursor-pointer" title="Klavye tuş sayısını değiştir (61 / 88 Tuş)">
+        <span id="rangeToggleText">61 Tuş</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- KONTROL BARI: Oynatma, El Seçimi, İlerleme, Nota İsimlendirme, Bekleme Modu, Hız/BPM, Ses -->
+  <section class="bg-matte border-b border-hairline px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 z-20 shrink-0">
+    <!-- Sol: Oynat, Başa Sar, Sonraki Nota (Skip) & El Seçimi -->
+    <div class="flex items-center gap-1.5">
+      <button id="playPauseBtn" class="flex items-center justify-center w-8 h-8 rounded-lg bg-white text-black hover:bg-neutral-200 active:scale-95 transition cursor-pointer" title="Oynat / Duraklat (Boşluk)">
+        <svg id="playIcon" class="w-4 h-4 ml-0.5" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M8 5v14l11-7z"/>
+        </svg>
+        <svg id="pauseIcon" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M6 5h4v14H6zm8 0h4v14h-4z"/>
+        </svg>
+      </button>
+
+      <button id="restartBtn" class="flex items-center justify-center w-8 h-8 rounded-lg bg-elevated hover:bg-neutral-800 border border-hairline text-neutral-300 active:scale-95 transition cursor-pointer" title="Başa Sar (R)">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 8m0-5v5h5"/>
+        </svg>
+      </button>
+
+      <button id="skipNoteBtn" class="flex items-center gap-1 px-2.5 h-8 rounded-lg bg-elevated hover:bg-neutral-800 border border-hairline text-neutral-300 hover:text-white active:scale-95 text-xs font-medium transition cursor-pointer" title="Beklenen notayı atla (N)">
+        <span class="hidden sm:inline">Sonraki Nota</span>
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5 4l10 8-10 8V4zm14 1v14"/>
+        </svg>
+      </button>
+
+      <!-- El Seçimi (3'lü Segmented Control) -->
+      <div class="flex items-center p-0.5 rounded-lg bg-panel border border-hairline ml-1" role="group" aria-label="El Seçimi">
+        <button data-hand="both" class="hand-btn px-2.5 py-1 rounded-md text-xs font-medium transition cursor-pointer bg-white text-black">
+          İki El
+        </button>
+        <button data-hand="right" class="hand-btn px-2.5 py-1 rounded-md text-xs font-medium transition cursor-pointer text-neutral-400 hover:text-neutral-100">
+          Sağ El
+        </button>
+        <button data-hand="left" class="hand-btn px-2.5 py-1 rounded-md text-xs font-medium transition cursor-pointer text-neutral-400 hover:text-neutral-100">
+          Sol El
+        </button>
+      </div>
+
+      <!-- Tek El Modu: Diğer El Otomatik Eşlik Seçeneği (yalnızca Sağ El / Sol El seçiliyken görünür) -->
+      <button id="autoAccompanyBtn" type="button" class="hidden items-center gap-1.5 px-2.5 h-8 rounded-lg border text-xs font-medium transition cursor-pointer bg-elevated hover:bg-neutral-800 text-neutral-100 border-white/40" title="Diğer elin notalarının otomatik eşlik olarak çalınmasını aç/kapat">
+        <span id="autoAccompanyDot" class="w-1.5 h-1.5 rounded-full bg-white shrink-0"></span>
+        <span id="autoAccompanyText">Eşlik: Açık</span>
+      </button>
+    </div>
+
+    <!-- Orta: İlerleme Çubuğu ve Nota Sayacı -->
+    <div class="flex-1 min-w-[160px] max-w-md flex items-center gap-2.5">
+      <span id="currentTimeText" class="font-mono text-[11px] text-neutral-400 w-9 text-right shrink-0">0:00</span>
+      <div id="progressBarTrack" class="relative flex-1 h-4 flex items-center cursor-pointer group">
+        <div class="w-full h-1.5 bg-neutral-800 rounded-full overflow-hidden">
+          <div id="progressBarFill" class="h-full bg-white rounded-full w-0 transition-[width] duration-75"></div>
+        </div>
+        <div id="progressBarThumb" class="absolute w-3 h-3 bg-white rounded-full shadow -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" style="left: 0%;"></div>
+      </div>
+      <span id="totalTimeText" class="font-mono text-[11px] text-neutral-500 w-9 shrink-0">0:00</span>
+      <span id="noteCounterText" class="hidden xl:inline font-mono text-[11px] text-neutral-400 shrink-0 pl-1">0 / 0</span>
+    </div>
+
+    <!-- Sağ: Görünüm (Şelale / Porte), Nota İsimlendirme, Bekleme Modu, Hız/BPM, Ses -->
+    <div class="flex items-center gap-2 flex-wrap">
+      <!-- Görünüm Seçici (Şelale / Porte) -->
+      <div class="flex items-center p-0.5 rounded-lg bg-panel border border-hairline" role="group" aria-label="Görünüm Modu">
+        <button data-view="waterfall" class="view-btn px-2 py-1 rounded-md text-xs font-medium transition cursor-pointer bg-white text-black" title="Düşen notalar (Şelale) görünümü">
+          Şelale
+        </button>
+        <button data-view="sheet" class="view-btn px-2 py-1 rounded-md text-xs font-medium transition cursor-pointer text-neutral-400 hover:text-neutral-100" title="Klasik Büyük Porte (Grand Staff) nota okuma görünümü">
+          Porte
+        </button>
+      </div>
+
+      <!-- Nota İsimlendirme Geçişi (C D E / Do Re Mi) -->
+      <button id="notationToggleBtn" type="button" class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-elevated hover:bg-neutral-800 border border-hairline text-xs font-mono text-neutral-200 transition cursor-pointer" title="Nota isimlendirme sistemini değiştir (C D E / Do Re Mi)">
+        <span id="notationToggleText">C D E</span>
+      </button>
+
+      <!-- Bekleme Modu -->
+      <button id="waitModeBtn" class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-medium transition cursor-pointer bg-white text-black border-white" title="Doğru tuşa basana kadar akışı bekletir">
+        <span id="waitModeDot" class="w-1.5 h-1.5 rounded-full bg-black"></span>
+        <span>Bekleme Modu</span>
+      </button>
+
+      <!-- Hız / BPM Kontrolü -->
+      <div class="flex items-center gap-1.5 bg-elevated border border-hairline rounded-lg px-2 py-1" title="Çalma hızı (%25 - %150) ve güncel BPM">
+        <button id="speedDownBtn" class="w-4 h-4 flex items-center justify-center rounded text-neutral-400 hover:text-white hover:bg-neutral-700/70 font-mono text-xs leading-none transition cursor-pointer" title="Hızı azalt (-%5)">−</button>
+        <input id="speedSlider" type="range" min="25" max="150" step="5" value="100" class="w-14 sm:w-16" />
+        <button id="speedUpBtn" class="w-4 h-4 flex items-center justify-center rounded text-neutral-400 hover:text-white hover:bg-neutral-700/70 font-mono text-xs leading-none transition cursor-pointer" title="Hızı artır (+%5)">+</button>
+        <span id="speedValueText" class="font-mono text-[11px] text-neutral-200 tabular-nums shrink-0 pl-0.5">%100</span>
+        <span class="text-neutral-600 text-[10px]">·</span>
+        <span id="bpmValueText" class="font-mono text-[11px] text-neutral-400 tabular-nums shrink-0">112 BPM</span>
+      </div>
+
+      <!-- Ses Modu (Uygulama Sesi / Piyano Sesi) -->
+      <button id="soundModeBtn" type="button" class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-medium transition cursor-pointer bg-elevated hover:bg-neutral-800 text-neutral-200 border-hairline" title="Ses modu: Uygulama Sesi (Tone.js) / Piyano Sesi (MIDI girişi sessiz, tek el eşliği aktif)">
+        <span id="soundModeDot" class="w-1.5 h-1.5 rounded-full bg-neutral-400 shrink-0"></span>
+        <span id="soundModeText">Uygulama Sesi</span>
+      </button>
+
+      <!-- DC Yayın (Klavier İçi Mikrofon + Piyano Mikseri -> VB-Cable) -->
+      <div id="dcControl" class="relative flex items-center">
+        <div id="dcGroup" class="flex items-center rounded-lg border border-hairline bg-elevated overflow-hidden">
+          <button id="dcToggleBtn" type="button" class="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium transition cursor-pointer text-neutral-200 hover:bg-neutral-800" title="Tek tıkla piyano + mikrofon sesini VB-Cable üzerinden Discord'a ilet">
+            <span id="dcDot" class="w-1.5 h-1.5 rounded-full bg-neutral-500 shrink-0"></span>
+            <span id="dcText">DC Yayın</span>
+          </button>
+          <button id="dcMenuBtn" type="button" class="px-1.5 py-1 border-l border-hairline text-neutral-400 hover:text-white hover:bg-neutral-800 transition cursor-pointer" title="Mikrofon + Piyano mikser ayarları">
+            <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+            </svg>
+          </button>
+        </div>
+
+        <div id="dcMenu" class="hidden absolute right-0 top-full mt-1.5 w-72 rounded-lg bg-panel border border-hairline shadow-2xl p-3 z-50 flex-col gap-2.5 text-xs">
+          <div class="flex items-center justify-between pb-1.5 border-b border-hairline">
+            <span class="text-[10px] font-mono uppercase tracking-wider text-neutral-400">Discord Mikseri (VB-Cable)</span>
+            <button id="dcRefreshBtn" type="button" class="text-[10px] font-mono text-neutral-400 hover:text-white transition cursor-pointer">Yenile</button>
+          </div>
+
+          <!-- Mikrofonu Karıştır -->
+          <div class="flex items-center justify-between">
+            <span class="text-neutral-200">Mikrofonumu da karıştır</span>
+            <button id="dcMicToggleBtn" type="button" class="px-2 py-0.5 rounded-md border text-[11px] font-mono transition cursor-pointer bg-white text-black border-white">
+              Açık
+            </button>
+          </div>
+
+          <!-- Mikrofon Seçici -->
+          <div class="flex flex-col gap-1">
+            <label for="dcMicSelect" class="text-[10px] font-mono text-neutral-400">Fiziksel Mikrofon</label>
+            <select id="dcMicSelect" class="w-full bg-elevated border border-hairline rounded-md px-2 py-1 text-[11px] text-neutral-200 focus:outline-none focus:border-white/50"></select>
+          </div>
+
+          <!-- Sanal Kablo Çıkışı -->
+          <div class="flex flex-col gap-1">
+            <label for="dcOutputSelect" class="text-[10px] font-mono text-neutral-400">Sanal Kablo Çıkışı</label>
+            <select id="dcOutputSelect" class="w-full bg-elevated border border-hairline rounded-md px-2 py-1 text-[11px] text-neutral-200 focus:outline-none focus:border-white/50"></select>
+          </div>
+
+          <!-- Denge Slider'ları -->
+          <div class="flex flex-col gap-1.5 pt-1 border-t border-hairline">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] text-neutral-400 w-16">Mikrofon</span>
+              <input id="dcMicSlider" type="range" min="0" max="150" step="5" value="100" class="flex-1" />
+              <span id="dcMicVal" class="font-mono text-[10px] text-neutral-300 w-9 text-right">%100</span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] text-neutral-400 w-16">Piyano</span>
+              <input id="dcPianoSlider" type="range" min="15" max="120" step="5" value="85" class="flex-1" />
+              <span id="dcPianoVal" class="font-mono text-[10px] text-neutral-300 w-9 text-right">%85</span>
+            </div>
+          </div>
+
+          <div class="pt-1.5 border-t border-hairline text-[10px] text-neutral-500 leading-relaxed">
+            Discord Giriş Aygıtı: <span class="text-neutral-300">CABLE Output (VB-Audio)</span>. Kendi sesiniz kulaklığınıza yankılanmaz.
+          </div>
+        </div>
+      </div>
+
+      <!-- Ses -->
+      <div class="flex items-center gap-1.5 bg-elevated border border-hairline rounded-lg px-2 py-1">
+        <button id="soundToggleBtn" class="text-neutral-200 hover:text-white transition cursor-pointer p-0.5" title="Dahili piyano sesini aç/kapat">
+          <svg id="soundOnIcon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/>
+          </svg>
+          <svg id="soundOffIcon" class="w-3.5 h-3.5 hidden text-neutral-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6"/>
+          </svg>
+        </button>
+        <input id="volumeSlider" type="range" min="0" max="100" value="75" class="w-12 sm:w-14" title="Ses seviyesi" />
+      </div>
+    </div>
+  </section>
+
+  <!-- ANA ALAN: Düşen Notalar Canvas + Etkileşimli Piyano Klavyesi -->
+  <main class="flex-1 flex flex-col min-h-0 relative bg-matte">
+    <!-- Düşen Notalar Canvas -->
+    <div id="canvasWrapper" class="flex-1 relative min-h-0 w-full overflow-hidden">
+      <canvas id="notesCanvas" class="block w-full h-full"></canvas>
+
+      <!-- Bekleme Modu Durum Göstergesi -->
+      <div id="waitIndicator" class="hidden absolute top-3 left-4 pointer-events-none items-center gap-2 px-3 py-1.5 rounded-full bg-white text-black shadow-lg text-xs font-semibold font-mono">
+        <span class="w-2 h-2 rounded-full bg-black animate-ping"></span>
+        <span id="waitIndicatorText">Beklenen: C4</span>
+      </div>
+
+      <!-- El Renk Kılavuzu (Monokrom Lejant) -->
+      <div class="absolute top-3 right-4 pointer-events-none hidden sm:flex items-center gap-3 px-2.5 py-1 rounded-full bg-panel/90 backdrop-blur-sm border border-hairline text-[10px] font-mono text-neutral-300">
+        <span class="flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-sm bg-white inline-block"></span>
+          <span id="legendRightText">Sağ El</span>
+        </span>
+        <span class="flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-sm bg-[#7A7A7A] border border-[#CCCCCC] inline-block"></span>
+          <span id="legendLeftText">Sol El</span>
+        </span>
+      </div>
+    </div>
+
+    <!-- Vuruş Çizgisi (Hit Line) -->
+    <div class="h-[2px] w-full bg-gradient-to-r from-neutral-700 via-white to-neutral-700 opacity-85 shrink-0 z-10"></div>
+
+    <!-- Alt Etkileşimli Piyano Klavyesi -->
+    <div id="pianoContainer" class="relative w-full h-[145px] sm:h-[175px] md:h-[195px] bg-black shrink-0 overflow-hidden select-none"></div>
+
+    <!-- Alt Kısayol Çubuğu -->
+    <footer class="h-7 shrink-0 bg-panel border-t border-hairline px-3 sm:px-5 flex items-center justify-between text-[10px] text-neutral-500 font-mono">
+      <div class="truncate">
+        <span class="text-neutral-300">Boşluk</span> Oynat/Duraklat •
+        <span class="text-neutral-300">R</span> Başa Sar •
+        <span class="text-neutral-300">N</span> Sonraki Nota •
+        <span class="text-neutral-300">A-K</span> Klavye (<span class="text-neutral-300">Z/X</span> Oktav: <span id="kbdOctaveText" class="text-neutral-200">C4</span>)
+      </div>
+      <div class="hidden sm:block shrink-0">
+        .mid dosyasını pencereye sürükleyip bırakabilirsiniz
+      </div>
+    </footer>
+  </main>
+
+  <script type="module">
+    import { PianoSynth } from './audio.js';
+    import { DEMO_SONGS, MidiController, formatNoteName, parseMidiFile } from './midi.js';
+    import { CanvasRenderer, PianoKeyboard } from './canvas.js';
+    import { SheetRenderer } from './sheet.js';
+    import {
+      deleteMidiSong,
+      getAllMidiSongs,
+      getLastSongId,
+      getSavedAutoAccompany,
+      getSavedDcSettings,
+      getSavedNotation,
+      getSavedSoundMode,
+      getSavedViewMode,
+      saveAutoAccompany,
+      saveDcSettings,
+      saveLastSongId,
+      saveMidiSong,
+      saveNotation,
+      saveSoundMode,
+      saveViewMode,
+    } from './storage.js';
+
+    const DEMO_SONG_META = [
+      { id: 'fur_elise', title: 'Für Elise (Başlangıç)' },
+      { id: 'twinkle', title: 'Twinkle Twinkle (İki El)' },
+      { id: 'canon_d', title: 'Canon in D (Basit)' },
+    ];
+
+    // ==========================================================================
+    // YARDIMCI FONKSİYONLAR
+    // ==========================================================================
+    function formatTime(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${m}:${r < 10 ? '0' : ''}${r}`;
+    }
+
+    function showToast(message, isError = false) {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      el.className = `px-3.5 py-2 rounded-lg text-xs font-medium shadow-xl border backdrop-blur-md transition-all duration-300 opacity-0 translate-y-2 ${
+        isError
+          ? 'bg-neutral-900/95 border-neutral-500 text-white'
+          : 'bg-white text-black border-white'
+      }`;
+      el.textContent = message;
+      container.appendChild(el);
+      requestAnimationFrame(() => el.classList.remove('opacity-0', 'translate-y-2'));
+      setTimeout(() => {
+        el.classList.add('opacity-0', '-translate-y-2');
+        setTimeout(() => el.remove(), 300);
+      }, 2800);
+    }
+
+    // ==========================================================================
+    // DOM ELEMANLARI & UYGULAMA DURUMU (STATE)
+    // ==========================================================================
+    const dom = {
+      midiStatusDot: document.getElementById('midiStatusDot'),
+      midiStatusText: document.getElementById('midiStatusText'),
+      midiMonitorBadge: document.getElementById('midiMonitorBadge'),
+      midiMonitorDot: document.getElementById('midiMonitorDot'),
+      midiMonitorText: document.getElementById('midiMonitorText'),
+      audioStatusBadge: document.getElementById('audioStatusBadge'),
+      audioStatusDot: document.getElementById('audioStatusDot'),
+      audioStatusText: document.getElementById('audioStatusText'),
+
+      songDropdown: document.getElementById('songDropdown'),
+      songDropdownBtn: document.getElementById('songDropdownBtn'),
+      songDropdownLabel: document.getElementById('songDropdownLabel'),
+      songDropdownMenu: document.getElementById('songDropdownMenu'),
+      songListDemo: document.getElementById('songListDemo'),
+      songListSavedSection: document.getElementById('songListSavedSection'),
+      songListSaved: document.getElementById('songListSaved'),
+
+      midiFileInput: document.getElementById('midiFileInput'),
+      uploadMidiBtn: document.getElementById('uploadMidiBtn'),
+      rangeToggleBtn: document.getElementById('rangeToggleBtn'),
+      rangeToggleText: document.getElementById('rangeToggleText'),
+
+      playPauseBtn: document.getElementById('playPauseBtn'),
+      playIcon: document.getElementById('playIcon'),
+      pauseIcon: document.getElementById('pauseIcon'),
+      restartBtn: document.getElementById('restartBtn'),
+      skipNoteBtn: document.getElementById('skipNoteBtn'),
+      handButtons: document.querySelectorAll('.hand-btn'),
+      autoAccompanyBtn: document.getElementById('autoAccompanyBtn'),
+      autoAccompanyDot: document.getElementById('autoAccompanyDot'),
+      autoAccompanyText: document.getElementById('autoAccompanyText'),
+
+      currentTimeText: document.getElementById('currentTimeText'),
+      totalTimeText: document.getElementById('totalTimeText'),
+      noteCounterText: document.getElementById('noteCounterText'),
+      progressBarTrack: document.getElementById('progressBarTrack'),
+      progressBarFill: document.getElementById('progressBarFill'),
+      progressBarThumb: document.getElementById('progressBarThumb'),
+
+      viewButtons: document.querySelectorAll('.view-btn'),
+      notationToggleBtn: document.getElementById('notationToggleBtn'),
+      notationToggleText: document.getElementById('notationToggleText'),
+      legendRightText: document.getElementById('legendRightText'),
+      legendLeftText: document.getElementById('legendLeftText'),
+      waitModeBtn: document.getElementById('waitModeBtn'),
+      waitModeDot: document.getElementById('waitModeDot'),
+      speedDownBtn: document.getElementById('speedDownBtn'),
+      speedUpBtn: document.getElementById('speedUpBtn'),
+      speedSlider: document.getElementById('speedSlider'),
+      speedValueText: document.getElementById('speedValueText'),
+      bpmValueText: document.getElementById('bpmValueText'),
+      soundModeBtn: document.getElementById('soundModeBtn'),
+      soundModeDot: document.getElementById('soundModeDot'),
+      soundModeText: document.getElementById('soundModeText'),
+      dcControl: document.getElementById('dcControl'),
+      dcGroup: document.getElementById('dcGroup'),
+      dcToggleBtn: document.getElementById('dcToggleBtn'),
+      dcDot: document.getElementById('dcDot'),
+      dcText: document.getElementById('dcText'),
+      dcMenuBtn: document.getElementById('dcMenuBtn'),
+      dcMenu: document.getElementById('dcMenu'),
+      dcRefreshBtn: document.getElementById('dcRefreshBtn'),
+      dcMicToggleBtn: document.getElementById('dcMicToggleBtn'),
+      dcMicSelect: document.getElementById('dcMicSelect'),
+      dcOutputSelect: document.getElementById('dcOutputSelect'),
+      dcMicSlider: document.getElementById('dcMicSlider'),
+      dcMicVal: document.getElementById('dcMicVal'),
+      dcPianoSlider: document.getElementById('dcPianoSlider'),
+      dcPianoVal: document.getElementById('dcPianoVal'),
+      soundToggleBtn: document.getElementById('soundToggleBtn'),
+      soundOnIcon: document.getElementById('soundOnIcon'),
+      soundOffIcon: document.getElementById('soundOffIcon'),
+      volumeSlider: document.getElementById('volumeSlider'),
+
+      canvasWrapper: document.getElementById('canvasWrapper'),
+      canvas: document.getElementById('notesCanvas'),
+      pianoContainer: document.getElementById('pianoContainer'),
+      waitIndicator: document.getElementById('waitIndicator'),
+      waitIndicatorText: document.getElementById('waitIndicatorText'),
+      kbdOctaveText: document.getElementById('kbdOctaveText'),
+      dropOverlay: document.getElementById('dropOverlay'),
+    };
+
+    function updateAudioStatusUI(status) {
+      if (status === 'loading') {
+        dom.audioStatusBadge.classList.remove('hidden', 'opacity-0');
+        dom.audioStatusBadge.classList.add('flex');
+        dom.audioStatusDot.className = 'w-1.5 h-1.5 rounded-full bg-white animate-pulse shrink-0';
+        dom.audioStatusText.textContent = 'Sesler yükleniyor...';
+      } else if (status === 'ready') {
+        dom.audioStatusBadge.classList.add('opacity-0');
+        setTimeout(() => {
+          dom.audioStatusBadge.classList.add('hidden');
+          dom.audioStatusBadge.classList.remove('flex');
+        }, 300);
+      } else if (status === 'error') {
+        dom.audioStatusBadge.classList.remove('hidden', 'opacity-0');
+        dom.audioStatusBadge.classList.add('flex');
+        dom.audioStatusDot.className = 'w-1.5 h-1.5 rounded-full bg-neutral-500 shrink-0';
+        dom.audioStatusText.textContent = 'Ses yüklenemedi';
+      }
+    }
+
+    const synth = new PianoSynth({
+      onLoadingChange: updateAudioStatusUI,
+    });
+
+    const state = {
+      song: DEMO_SONGS.fur_elise(),
+      currentSongId: 'fur_elise',
+      savedSongs: [], // IndexedDB kayıtları: { id, fileName, title, data, addedAt }
+
+      isPlaying: false,
+      currentTime: 0,
+      speed: 1.0,
+      waitMode: true,
+      handMode: 'both', // 'both' | 'right' | 'left'
+      autoPlayOtherHand: getSavedAutoAccompany(), // Tek el modunda diğer el otomatik çalsın mı?
+      full88Keys: false, // false = 61 Tuş (C2-C7), true = 88 Tuş (A0-C8)
+      notation: getSavedNotation(), // 'cde' | 'solfege'
+      viewMode: getSavedViewMode(), // 'waterfall' | 'sheet'
+      soundMode: getSavedSoundMode(), // 'app' | 'piano'
+      dc: getSavedDcSettings(),
+
+      // Kullanıcı girdileri & Bekleme Modu
+      activePressedKeys: new Set(),
+      targetChord: [],
+      isWaiting: false,
+      lastMonitorMidi: null,
+
+      // Bilgisayar klavyesi
+      kbdBaseMidi: 60, // C4
+      activeKbdMap: new Map(),
+    };
+
+    // Bilgisayar Klavyesi Haritası (A W S E D F T G Y H U J K)
+    const KEYBOARD_OFFSETS = {
+      KeyA: 0,  // C
+      KeyW: 1,  // C#
+      KeyS: 2,  // D
+      KeyE: 3,  // D#
+      KeyD: 4,  // E
+      KeyF: 5,  // F
+      KeyT: 6,  // F#
+      KeyG: 7,  // G
+      KeyY: 8,  // G#
+      KeyH: 9,  // A
+      KeyU: 10, // A#
+      KeyJ: 11, // B
+      KeyK: 12, // C+1
+    };
+
+    const kbdHintMap = new Map();
+    function rebuildKbdHints() {
+      kbdHintMap.clear();
+      for (const [code, off] of Object.entries(KEYBOARD_OFFSETS)) {
+        kbdHintMap.set(state.kbdBaseMidi + off, code.slice(3));
+      }
+      dom.kbdOctaveText.textContent = formatNoteName(state.kbdBaseMidi, state.notation);
+    }
+
+    function isNoteActiveForHand(note) {
+      if (state.handMode === 'both') return true;
+      return note.hand === state.handMode;
+    }
+
+    // Canlı MIDI Monitör Güncelleme
+    let monitorFlashTimer = null;
+    function updateMidiMonitor(midi, flash = true) {
+      state.lastMonitorMidi = midi;
+      const name = formatNoteName(midi, state.notation);
+      dom.midiMonitorText.textContent = `Tuş: ${name} (${midi})`;
+
+      if (!flash) return;
+      dom.midiMonitorBadge.classList.remove('border-hairline', 'text-neutral-400');
+      dom.midiMonitorBadge.classList.add('border-white', 'text-white');
+      dom.midiMonitorDot.classList.remove('bg-neutral-600');
+      dom.midiMonitorDot.classList.add('bg-white');
+
+      clearTimeout(monitorFlashTimer);
+      monitorFlashTimer = setTimeout(() => {
+        dom.midiMonitorBadge.classList.remove('border-white', 'text-white');
+        dom.midiMonitorBadge.classList.add('border-hairline', 'text-neutral-300');
+        dom.midiMonitorDot.classList.remove('bg-white');
+        dom.midiMonitorDot.classList.add('bg-neutral-500');
+      }, 220);
+    }
+
+    // ==========================================================================
+    // MODÜL ÖRNEKLERİ (KLAVYE, CANVAS, WEB MIDI)
+    // ==========================================================================
+    const keyboard = new PianoKeyboard({
+      container: dom.pianoContainer,
+      waitIndicator: dom.waitIndicator,
+      waitIndicatorText: dom.waitIndicatorText,
+      onNoteOn: (midi, velocity) => handleNoteOnInput(midi, velocity, 'ui'),
+      onNoteOff: (midi) => handleNoteOffInput(midi, 'ui'),
+    });
+
+    const renderer = new CanvasRenderer(dom.canvas, dom.canvasWrapper);
+    const sheetRenderer = new SheetRenderer(dom.canvas, dom.canvasWrapper);
+
+    function resizeActiveCanvases() {
+      renderer.resize();
+      sheetRenderer.resize();
+    }
+
+    const midiController = new MidiController({
+      onNoteOn: (midi, velocity) => handleNoteOnInput(midi, velocity, 'midi'),
+      onNoteOff: (midi) => handleNoteOffInput(midi, 'midi'),
+      onSustain: (down) => synth.setSustain(down),
+      onStatusChange: ({ connected, text }) => {
+        dom.midiStatusText.textContent = text;
+        if (connected) {
+          dom.midiStatusDot.className = 'w-2 h-2 rounded-full bg-white shadow-[0_0_8px_rgba(255,255,255,0.9)] shrink-0';
+          dom.midiStatusText.classList.remove('text-neutral-400');
+          dom.midiStatusText.classList.add('text-white');
+        } else {
+          dom.midiStatusDot.className = 'w-2 h-2 rounded-full bg-neutral-600 shrink-0';
+          dom.midiStatusText.classList.remove('text-white');
+          dom.midiStatusText.classList.add('text-neutral-400');
+        }
+      },
+    });
+
+    function syncKeyVisuals() {
+      keyboard.syncVisuals({
+        activePressedKeys: state.activePressedKeys,
+        targetChord: state.targetChord,
+        isWaiting: state.isWaiting,
+        isPlaying: state.isPlaying,
+        notation: state.notation,
+      });
+    }
+
+    function buildKeyboard() {
+      keyboard.build({
+        full88Keys: state.full88Keys,
+        kbdHintMap,
+        notation: state.notation,
+      });
+      syncKeyVisuals();
+    }
+
+    // ==========================================================================
+    // NOTA İSİMLENDİRME (C D E / Do Re Mi)
+    // ==========================================================================
+    function updateNotationUI() {
+      const isSolfege = state.notation === 'solfege';
+      dom.notationToggleText.textContent = isSolfege ? 'Do Re Mi' : 'C D E';
+      dom.notationToggleBtn.className = isSolfege
+        ? 'flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-mono transition cursor-pointer bg-white text-black border-white'
+        : 'flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-mono transition cursor-pointer bg-elevated hover:bg-neutral-800 text-neutral-200 border-hairline';
+    }
+
+    function setNotation(notation) {
+      state.notation = notation === 'solfege' ? 'solfege' : 'cde';
+      saveNotation(state.notation);
+      updateNotationUI();
+      rebuildKbdHints();
+      keyboard.setNotation(state.notation);
+      syncKeyVisuals();
+      if (state.lastMonitorMidi !== null) {
+        updateMidiMonitor(state.lastMonitorMidi, false);
+      }
+    }
+
+    // ==========================================================================
+    // GÖRÜNÜM MODU (ŞELALE / PORTE)
+    // ==========================================================================
+    function updateViewModeUI() {
+      const isSheet = state.viewMode === 'sheet';
+      document.body.classList.toggle('view-waterfall', !isSheet);
+      document.body.classList.toggle('view-sheet', isSheet);
+      dom.viewButtons.forEach((btn) => {
+        const active = btn.dataset.view === state.viewMode;
+        btn.className = active
+          ? 'view-btn px-2 py-1 rounded-md text-xs font-medium transition cursor-pointer bg-white text-black'
+          : 'view-btn px-2 py-1 rounded-md text-xs font-medium transition cursor-pointer text-neutral-400 hover:text-neutral-100';
+      });
+      dom.legendRightText.textContent = isSheet ? 'Üst: Sağ El' : 'Sağ El';
+      dom.legendLeftText.textContent = isSheet ? 'Alt: Sol El' : 'Sol El';
+    }
+
+    function setViewMode(mode) {
+      state.viewMode = mode === 'sheet' ? 'sheet' : 'waterfall';
+      saveViewMode(state.viewMode);
+      if (state.viewMode === 'sheet') {
+        renderer.clearEffects();
+      }
+      updateViewModeUI();
+      resizeActiveCanvases();
+    }
+
+    // ==========================================================================
+    // SES MODU (UYGULAMA SESİ / PİYANO SESİ)
+    // ==========================================================================
+    function updateSoundModeUI() {
+      const isPiano = state.soundMode === 'piano';
+      dom.soundModeText.textContent = isPiano ? 'Piyano Sesi' : 'Uygulama Sesi';
+      dom.soundModeBtn.className = isPiano
+        ? 'flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-medium transition cursor-pointer bg-white text-black border-white'
+        : 'flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-medium transition cursor-pointer bg-elevated hover:bg-neutral-800 text-neutral-200 border-hairline';
+      dom.soundModeDot.className = isPiano
+        ? 'w-1.5 h-1.5 rounded-full bg-black shrink-0'
+        : 'w-1.5 h-1.5 rounded-full bg-neutral-400 shrink-0';
+    }
+
+    function setSoundMode(mode) {
+      state.soundMode = mode === 'piano' ? 'piano' : 'app';
+      saveSoundMode(state.soundMode);
+      synth.setSoundMode(state.soundMode);
+      updateSoundModeUI();
+    }
+
+    // ==========================================================================
+    // DAHİLİ DISCORD MİKSERİ (MİKROFON + PİYANO -> VB-CABLE)
+    // ==========================================================================
+    function setDcMenuOpen(open) {
+      dom.dcMenu.classList.toggle('hidden', !open);
+      dom.dcMenu.classList.toggle('flex', open);
+    }
+
+    function updateDcUI() {
+      const active = synth.dcEnabled;
+      if (active) {
+        dom.dcGroup.className = 'flex items-center rounded-lg border border-white bg-white overflow-hidden';
+        dom.dcToggleBtn.className = 'flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium transition cursor-pointer text-black hover:bg-neutral-200';
+        dom.dcDot.className = 'w-1.5 h-1.5 rounded-full bg-black animate-pulse shrink-0';
+        dom.dcText.textContent = 'DC Yayında';
+        dom.dcMenuBtn.className = 'px-1.5 py-1 border-l border-black/20 text-black/70 hover:text-black hover:bg-neutral-200 transition cursor-pointer';
+      } else {
+        dom.dcGroup.className = 'flex items-center rounded-lg border border-hairline bg-elevated overflow-hidden';
+        dom.dcToggleBtn.className = 'flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium transition cursor-pointer text-neutral-200 hover:bg-neutral-800';
+        dom.dcDot.className = 'w-1.5 h-1.5 rounded-full bg-neutral-500 shrink-0';
+        dom.dcText.textContent = 'DC Yayın';
+        dom.dcMenuBtn.className = 'px-1.5 py-1 border-l border-hairline text-neutral-400 hover:text-white hover:bg-neutral-800 transition cursor-pointer';
+      }
+
+      dom.dcMicToggleBtn.textContent = state.dc.includeMic ? 'Açık' : 'Kapalı';
+      dom.dcMicToggleBtn.className = state.dc.includeMic
+        ? 'px-2 py-0.5 rounded-md border text-[11px] font-mono transition cursor-pointer bg-white text-black border-white'
+        : 'px-2 py-0.5 rounded-md border text-[11px] font-mono transition cursor-pointer bg-matte text-neutral-500 border-hairline';
+
+      const micPct = Math.round(state.dc.micLevel * 100);
+      const pianoPct = Math.round(state.dc.pianoLevel * 100);
+      dom.dcMicSlider.value = String(micPct);
+      dom.dcMicVal.textContent = `%${micPct}`;
+      dom.dcPianoSlider.value = String(pianoPct);
+      dom.dcPianoVal.textContent = `%${pianoPct}`;
+    }
+
+    async function refreshDcDeviceSelects() {
+      const { outputs, inputs } = await synth.listAudioDevices();
+
+      dom.dcMicSelect.innerHTML = '';
+      if (!inputs.length) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = 'Fiziksel mikrofon bulunamadı';
+        dom.dcMicSelect.appendChild(opt);
+      } else {
+        for (const mic of inputs) {
+          const opt = document.createElement('option');
+          opt.value = mic.deviceId;
+          opt.textContent = mic.label;
+          dom.dcMicSelect.appendChild(opt);
+        }
+        const bestMic = synth.pickBestPhysicalMic(inputs, state.dc.micDeviceId);
+        if (bestMic) {
+          state.dc.micDeviceId = bestMic.deviceId;
+          dom.dcMicSelect.value = bestMic.deviceId;
+        }
+      }
+
+      dom.dcOutputSelect.innerHTML = '';
+      if (!outputs.length) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = 'Ses çıkışı bulunamadı';
+        dom.dcOutputSelect.appendChild(opt);
+      } else {
+        const sortedOut = [...outputs].sort((a, b) => Number(b.isVirtual) - Number(a.isVirtual));
+        for (const out of sortedOut) {
+          const opt = document.createElement('option');
+          opt.value = out.deviceId;
+          opt.textContent = out.isVirtual ? `[Sanal] ${out.label}` : out.label;
+          dom.dcOutputSelect.appendChild(opt);
+        }
+        const bestOut = synth.pickBestVirtualOutput(outputs, state.dc.outputDeviceId);
+        if (bestOut) {
+          state.dc.outputDeviceId = bestOut.deviceId;
+          dom.dcOutputSelect.value = bestOut.deviceId;
+        } else {
+          const placeholder = document.createElement('option');
+          placeholder.value = '';
+          placeholder.textContent = 'VB-Cable bulunamadı — kurup Yenile deyin';
+          dom.dcOutputSelect.insertBefore(placeholder, dom.dcOutputSelect.firstChild);
+          dom.dcOutputSelect.value = '';
+        }
+      }
+      saveDcSettings(state.dc);
+    }
+
+    async function toggleDcBroadcast() {
+      if (synth.dcEnabled) {
+        synth.disableDcBroadcast();
+        updateDcUI();
+        showToast('Discord yayını kapatıldı');
+        return;
+      }
+
+      const res = await synth.enableDcBroadcast(state.dc);
+      if (res.ok) {
+        state.dc.outputDeviceId = res.output.deviceId;
+        if (res.mic) state.dc.micDeviceId = res.mic.deviceId;
+        saveDcSettings(state.dc);
+        updateDcUI();
+        const micNote = res.mic ? ` + ${res.mic.label}` : '';
+        showToast(`DC Yayında: ${res.output.label}${micNote}`);
+      } else if (res.reason === 'no_virtual_device') {
+        updateDcUI();
+        await refreshDcDeviceSelects();
+        setDcMenuOpen(true);
+        showToast('VB-Cable (CABLE Input) bulunamadı — önce VB-Cable kurun', true);
+      } else if (res.reason === 'unsupported') {
+        showToast('Bu ortam sanal ses yönlendirmesini desteklemiyor.', true);
+      } else {
+        showToast('Discord yayını başlatılamadı.', true);
+      }
+    }
+
+    // ==========================================================================
+    // ŞARKI KÜTÜPHANESİ AÇILIR MENÜSÜ (HAZIR + INDEXEDDB)
+    // ==========================================================================
+    function setDropdownOpen(open) {
+      dom.songDropdownMenu.classList.toggle('hidden', !open);
+      dom.songDropdownBtn.setAttribute('aria-expanded', String(open));
+    }
+
+    function renderSongDropdown() {
+      dom.songDropdownLabel.textContent = state.song.title;
+
+      // Hazır Parçalar
+      dom.songListDemo.innerHTML = '';
+      for (const item of DEMO_SONG_META) {
+        const isActive = state.currentSongId === item.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.songId = item.id;
+        btn.className = `w-full flex items-center gap-2 px-2.5 py-1.5 text-left text-xs transition cursor-pointer ${
+          isActive
+            ? 'bg-elevated text-white font-medium'
+            : 'text-neutral-300 hover:bg-elevated/70 hover:text-white'
+        }`;
+        btn.innerHTML = `
+          <span class="w-1.5 h-1.5 rounded-full shrink-0 ${isActive ? 'bg-white' : 'bg-transparent'}"></span>
+          <span class="truncate flex-1"></span>
+        `;
+        btn.querySelector('span:last-child').textContent = item.title;
+        btn.addEventListener('click', () => {
+          selectSongById(item.id, true);
+          setDropdownOpen(false);
+        });
+        dom.songListDemo.appendChild(btn);
+      }
+
+      // Kullanıcının Kalıcı IndexedDB MIDI Parçaları
+      dom.songListSaved.innerHTML = '';
+      if (state.savedSongs.length > 0) {
+        dom.songListSavedSection.classList.remove('hidden');
+        for (const record of state.savedSongs) {
+          const isActive = state.currentSongId === record.id;
+          const row = document.createElement('div');
+          row.className = `w-full flex items-center gap-1 px-2.5 py-1 text-xs transition ${
+            isActive ? 'bg-elevated text-white font-medium' : 'text-neutral-300 hover:bg-elevated/70'
+          }`;
+
+          const selectBtn = document.createElement('button');
+          selectBtn.type = 'button';
+          selectBtn.dataset.songId = record.id;
+          selectBtn.className = 'flex items-center gap-2 flex-1 min-w-0 py-0.5 text-left cursor-pointer hover:text-white';
+          selectBtn.innerHTML = `
+            <span class="w-1.5 h-1.5 rounded-full shrink-0 ${isActive ? 'bg-white' : 'bg-transparent'}"></span>
+            <span class="truncate"></span>
+          `;
+          selectBtn.querySelector('span:last-child').textContent = record.title;
+          selectBtn.addEventListener('click', () => {
+            selectSongById(record.id, true);
+            setDropdownOpen(false);
+          });
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.dataset.deleteSongId = record.id;
+          delBtn.title = `"${record.title}" parçasını sil`;
+          delBtn.setAttribute('aria-label', `${record.title} parçasını sil`);
+          delBtn.className = 'w-5 h-5 shrink-0 flex items-center justify-center rounded text-neutral-500 hover:text-white hover:bg-neutral-700/80 transition cursor-pointer font-mono text-sm leading-none';
+          delBtn.textContent = '×';
+          delBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            removeSavedSong(record.id);
+          });
+
+          row.appendChild(selectBtn);
+          row.appendChild(delBtn);
+          dom.songListSaved.appendChild(row);
+        }
+      } else {
+        dom.songListSavedSection.classList.add('hidden');
+      }
+    }
+
+    function selectSongById(songId, notify = false) {
+      if (DEMO_SONGS[songId]) {
+        const songObj = DEMO_SONGS[songId]();
+        state.currentSongId = songId;
+        saveLastSongId(songId);
+        loadSong(songObj);
+        if (notify) showToast(`Yüklendi: ${songObj.title}`);
+        return true;
+      }
+
+      const saved = state.savedSongs.find((s) => s.id === songId);
+      if (saved) {
+        try {
+          const parsed = parseMidiFile(saved.data.slice(0), saved.fileName || saved.title);
+          parsed.title = saved.title;
+          state.currentSongId = saved.id;
+          saveLastSongId(saved.id);
+          loadSong(parsed);
+          if (notify) showToast(`Yüklendi: ${parsed.title}`);
+          return true;
+        } catch (err) {
+          showToast(err.message || 'Kayıtlı MIDI okunamadı.', true);
+        }
+      }
+      return false;
+    }
+
+    async function removeSavedSong(songId) {
+      const target = state.savedSongs.find((s) => s.id === songId);
+      if (!target) return;
+      try {
+        await deleteMidiSong(songId);
+        state.savedSongs = state.savedSongs.filter((s) => s.id !== songId);
+        if (state.currentSongId === songId) {
+          selectSongById('fur_elise', false);
+        } else {
+          renderSongDropdown();
+        }
+        showToast(`"${target.title}" silindi`);
+      } catch (_) {
+        showToast('Parça silinirken hata oluştu.', true);
+      }
+    }
+
+    // ==========================================================================
+    // NOTA GİRDİSİ & BEKLEME MODU (WAIT MODE)
+    // ==========================================================================
+    function handleNoteOnInput(midi, velocity = 0.8, source = 'ui') {
+      state.activePressedKeys.add(midi);
+      synth.noteOn(midi, velocity, null, source);
+      updateMidiMonitor(midi, true);
+      if (state.viewMode === 'waterfall') {
+        renderer.triggerKeySparkle(midi, keyboard.keyRects, velocity);
+      }
+
+      if (state.waitMode && state.isPlaying) {
+        let matchedAny = false;
+
+        // 1) Mevcut hedef akordaki eşleşen vurulmamış notaları işaretle
+        if (state.isWaiting && state.targetChord.length > 0) {
+          for (const note of state.targetChord) {
+            if (!note.hit && note.midi === midi) {
+              note.hit = true;
+              matchedAny = true;
+            }
+          }
+        }
+
+        // 2) Erken/zamanında basış desteği (hız çarpanına duyarlı zaman penceresi)
+        if (!matchedAny) {
+          const earlyWindowStart = state.currentTime - Math.max(0.08, 0.15 * state.speed);
+          const earlyWindowEnd = state.currentTime + Math.max(0.12, 0.25 * state.speed);
+          const candidate = state.song.notes.find(
+            (n) =>
+              isNoteActiveForHand(n) &&
+              !n.hit &&
+              n.midi === midi &&
+              n.time >= earlyWindowStart &&
+              n.time <= earlyWindowEnd
+          );
+          if (candidate) {
+            candidate.hit = true;
+            matchedAny = true;
+          }
+        }
+
+        // 3) Hedef akor tamamlandıysa akışı serbest bırak
+        if (state.isWaiting && state.targetChord.length > 0) {
+          const allHit = state.targetChord.every((n) => n.hit);
+          if (allHit) {
+            state.isWaiting = false;
+            state.targetChord = [];
+          }
+        }
+
+        if (matchedAny) {
+          updateProgressUI();
+        }
+      }
+
+      syncKeyVisuals();
+    }
+
+    function handleNoteOffInput(midi, source = 'ui') {
+      state.activePressedKeys.delete(midi);
+      synth.noteOff(midi, source);
+      syncKeyVisuals();
+    }
+
+    function skipCurrentTarget() {
+      if (!state.song.notes.length) return;
+      if (state.isWaiting && state.targetChord.length > 0) {
+        for (const n of state.targetChord) {
+          n.hit = true;
+        }
+        state.isWaiting = false;
+        state.targetChord = [];
+        updateProgressUI();
+        syncKeyVisuals();
+      } else {
+        const nextActive = state.song.notes.find((n) => isNoteActiveForHand(n) && !n.hit);
+        if (nextActive) {
+          nextActive.hit = true;
+          state.currentTime = Math.max(state.currentTime, nextActive.time);
+          updateProgressUI();
+          syncKeyVisuals();
+        }
+      }
+    }
+
+    // ==========================================================================
+    // ŞARKI, EL MODU & ZAMAN ÇİZELGESİ YÖNETİMİ
+    // ==========================================================================
+    function loadSong(songObj) {
+      synth.stopAll();
+      state.song = songObj;
+      state.isPlaying = false;
+      state.currentTime = 0;
+      state.isWaiting = false;
+      state.targetChord = [];
+
+      for (const n of state.song.notes) {
+        n.hit = false;
+        n.autoPlayed = false;
+      }
+
+      renderSongDropdown();
+      updatePlayPauseUI();
+      updateSpeedUI();
+      updateProgressUI();
+      syncKeyVisuals();
+    }
+
+    function seekTo(targetSec) {
+      synth.stopAll();
+      state.currentTime = Math.max(0, Math.min(state.song.duration, targetSec));
+      state.isWaiting = false;
+      state.targetChord = [];
+
+      for (const n of state.song.notes) {
+        const past = n.time < state.currentTime - 0.015;
+        n.hit = past;
+        n.autoPlayed = past;
+      }
+
+      updateProgressUI();
+      syncKeyVisuals();
+    }
+
+    function updateAutoAccompanyUI() {
+      const singleHand = state.handMode !== 'both';
+      if (!singleHand) {
+        dom.autoAccompanyBtn.classList.add('hidden');
+        dom.autoAccompanyBtn.classList.remove('flex');
+        return;
+      }
+
+      const otherLabel = state.handMode === 'right' ? 'Sol El' : 'Sağ El';
+      dom.autoAccompanyBtn.classList.remove('hidden');
+      dom.autoAccompanyBtn.classList.add('flex');
+      dom.autoAccompanyText.textContent = state.autoPlayOtherHand
+        ? `${otherLabel}: Oto`
+        : `${otherLabel}: Sessiz`;
+
+      if (state.autoPlayOtherHand) {
+        dom.autoAccompanyBtn.className = 'flex items-center gap-1.5 px-2.5 h-8 rounded-lg border text-xs font-medium transition cursor-pointer bg-elevated hover:bg-neutral-800 text-neutral-100 border-white/45';
+        dom.autoAccompanyDot.className = 'w-1.5 h-1.5 rounded-full bg-white shrink-0';
+      } else {
+        dom.autoAccompanyBtn.className = 'flex items-center gap-1.5 px-2.5 h-8 rounded-lg border text-xs font-medium transition cursor-pointer bg-matte hover:bg-neutral-900 text-neutral-500 border-hairline';
+        dom.autoAccompanyDot.className = 'w-1.5 h-1.5 rounded-full bg-neutral-600 shrink-0';
+      }
+    }
+
+    function setAutoPlayOtherHand(enabled) {
+      state.autoPlayOtherHand = Boolean(enabled);
+      saveAutoAccompany(state.autoPlayOtherHand);
+      if (!state.autoPlayOtherHand) {
+        synth.stopAll();
+      } else {
+        // Geçmişte kalmış pasif el notalarının birikerek aynı anda çalmasını önle
+        for (const n of state.song.notes) {
+          if (!isNoteActiveForHand(n)) {
+            n.autoPlayed = n.time < state.currentTime - 0.015;
+          }
+        }
+      }
+      updateAutoAccompanyUI();
+    }
+
+    function setHandMode(mode) {
+      state.handMode = mode;
+      state.isWaiting = false;
+      state.targetChord = [];
+
+      for (const n of state.song.notes) {
+        const past = n.time < state.currentTime - 0.015;
+        if (!isNoteActiveForHand(n)) {
+          n.autoPlayed = past;
+        } else if (past) {
+          n.hit = true;
+        }
+      }
+
+      dom.handButtons.forEach((btn) => {
+        const active = btn.dataset.hand === mode;
+        btn.className = active
+          ? 'hand-btn px-2.5 py-1 rounded-md text-xs font-medium transition cursor-pointer bg-white text-black'
+          : 'hand-btn px-2.5 py-1 rounded-md text-xs font-medium transition cursor-pointer text-neutral-400 hover:text-neutral-100';
+      });
+
+      updateAutoAccompanyUI();
+      updateProgressUI();
+      syncKeyVisuals();
+    }
+
+    function togglePlayPause() {
+      synth.ensureContext();
+      if (state.currentTime >= state.song.duration - 0.05) {
+        seekTo(0);
+      }
+      state.isPlaying = !state.isPlaying;
+      if (!state.isPlaying) {
+        synth.stopAll();
+      }
+      updatePlayPauseUI();
+      syncKeyVisuals();
+    }
+
+    function updatePlayPauseUI() {
+      dom.playIcon.classList.toggle('hidden', state.isPlaying);
+      dom.pauseIcon.classList.toggle('hidden', !state.isPlaying);
+    }
+
+    function updateSpeedUI() {
+      const pct = Math.round(state.speed * 100);
+      const baseBpm = state.song.bpm || 120;
+      const effectiveBpm = Math.max(1, Math.round(baseBpm * state.speed));
+      dom.speedSlider.value = String(pct);
+      dom.speedValueText.textContent = `%${pct}`;
+      dom.bpmValueText.textContent = `${effectiveBpm} BPM`;
+    }
+
+    function setSpeedPercent(pct) {
+      const clamped = Math.max(25, Math.min(150, Math.round(pct / 5) * 5));
+      state.speed = clamped / 100;
+      updateSpeedUI();
+    }
+
+    function updateProgressUI() {
+      const activeNotes = state.song.notes.filter((n) => isNoteActiveForHand(n));
+      const hitCount = activeNotes.filter((n) => n.hit).length;
+      const timePct = state.song.duration > 0 ? Math.min(100, (state.currentTime / state.song.duration) * 100) : 0;
+
+      dom.noteCounterText.textContent = `${hitCount} / ${activeNotes.length}`;
+      dom.currentTimeText.textContent = formatTime(state.currentTime);
+      dom.totalTimeText.textContent = formatTime(state.song.duration);
+      dom.progressBarFill.style.width = `${timePct}%`;
+      dom.progressBarThumb.style.left = `${timePct}%`;
+    }
+
+    // ==========================================================================
+    // ANA ZAMANLAMA DÖNGÜSÜ (PLAYBACK + WAIT MODE + PASİF EL EŞLİĞİ)
+    // ==========================================================================
+    let lastFrameTime = performance.now();
+
+    function gameLoop(now) {
+      const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+
+      if (state.isPlaying) {
+        const prevTime = state.currentTime;
+
+        if (state.waitMode) {
+          if (!state.isWaiting) {
+            const nextTime = state.currentTime + dt * state.speed;
+            const earliestActive = state.song.notes.find((n) => isNoteActiveForHand(n) && !n.hit);
+
+            if (earliestActive && nextTime >= earliestActive.time) {
+              state.currentTime = earliestActive.time;
+              state.targetChord = state.song.notes.filter(
+                (n) =>
+                  isNoteActiveForHand(n) &&
+                  !n.hit &&
+                  Math.abs(n.time - earliestActive.time) <= 0.06
+              );
+              state.isWaiting = true;
+              syncKeyVisuals();
+            } else {
+              state.currentTime = nextTime;
+            }
+          }
+
+          // Pasif el notalarını (diğer el oto çalma açıksa) yumuşak eşlik olarak otomatik çal
+          for (const n of state.song.notes) {
+            if (!isNoteActiveForHand(n) && !n.autoPlayed && n.time <= state.currentTime + 0.005) {
+              n.autoPlayed = true;
+              if (state.autoPlayOtherHand) {
+                synth.noteOn(n.midi, n.velocity * 0.58, n.duration / state.speed);
+              }
+            }
+          }
+        } else {
+          // Bekleme Modu kapalı: kesintisiz çalma
+          state.currentTime += dt * state.speed;
+          for (const n of state.song.notes) {
+            if (!n.autoPlayed && n.time >= prevTime - 0.02 && n.time <= state.currentTime) {
+              n.autoPlayed = true;
+              const active = isNoteActiveForHand(n);
+              if (active) n.hit = true;
+              if (active || state.autoPlayOtherHand) {
+                const volScale = active ? 1.0 : 0.55;
+                synth.noteOn(n.midi, n.velocity * volScale, n.duration / state.speed);
+              }
+            }
+          }
+        }
+
+        // Parça sonu
+        if (state.currentTime >= state.song.duration) {
+          state.currentTime = state.song.duration;
+          state.isPlaying = false;
+          state.isWaiting = false;
+          state.targetChord = [];
+          updatePlayPauseUI();
+          syncKeyVisuals();
+          showToast('Parça tamamlandı!');
+        }
+
+        updateProgressUI();
+      }
+
+      if (state.viewMode === 'sheet') {
+        sheetRenderer.render({
+          currentTime: state.currentTime,
+          bpm: state.song.bpm || 120,
+          handMode: state.handMode,
+          notation: state.notation,
+          isWaiting: state.isWaiting,
+          targetChord: state.targetChord,
+          notes: state.song.notes,
+          isNoteActiveForHand,
+        });
+      } else {
+        renderer.render({
+          keyRects: keyboard.keyRects,
+          currentTime: state.currentTime,
+          dt,
+          bpm: state.song.bpm || 120,
+          speed: state.speed,
+          notation: state.notation,
+          activePressedKeys: state.activePressedKeys,
+          isWaiting: state.isWaiting,
+          targetChord: state.targetChord,
+          notes: state.song.notes,
+          isNoteActiveForHand,
+        });
+      }
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    // ==========================================================================
+    // KULLANICI ETKİLEŞİMLERİ & OLAY DİNLEYİCİLERİ
+    // ==========================================================================
+    dom.songDropdownBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const isHidden = dom.songDropdownMenu.classList.contains('hidden');
+      setDropdownOpen(isHidden);
+      dom.songDropdownBtn.blur();
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!dom.songDropdown.contains(e.target)) {
+        setDropdownOpen(false);
+      }
+      if (!dom.dcControl.contains(e.target)) {
+        setDcMenuOpen(false);
+      }
+    });
+
+    dom.playPauseBtn.addEventListener('click', () => {
+      dom.playPauseBtn.blur();
+      togglePlayPause();
+    });
+
+    dom.restartBtn.addEventListener('click', () => {
+      dom.restartBtn.blur();
+      seekTo(0);
+    });
+
+    dom.skipNoteBtn.addEventListener('click', () => {
+      dom.skipNoteBtn.blur();
+      skipCurrentTarget();
+    });
+
+    dom.handButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        btn.blur();
+        setHandMode(btn.dataset.hand);
+      });
+    });
+
+    dom.autoAccompanyBtn.addEventListener('click', () => {
+      setAutoPlayOtherHand(!state.autoPlayOtherHand);
+      dom.autoAccompanyBtn.blur();
+    });
+
+    dom.viewButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        btn.blur();
+        setViewMode(btn.dataset.view);
+      });
+    });
+
+    dom.notationToggleBtn.addEventListener('click', () => {
+      setNotation(state.notation === 'cde' ? 'solfege' : 'cde');
+      dom.notationToggleBtn.blur();
+    });
+
+    dom.waitModeBtn.addEventListener('click', () => {
+      state.waitMode = !state.waitMode;
+      if (!state.waitMode) {
+        state.isWaiting = false;
+        state.targetChord = [];
+        for (const n of state.song.notes) {
+          n.autoPlayed = n.time < state.currentTime;
+        }
+      }
+      dom.waitModeBtn.className = state.waitMode
+        ? 'flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-medium transition cursor-pointer bg-white text-black border-white'
+        : 'flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-medium transition cursor-pointer bg-elevated text-neutral-400 border-hairline hover:text-neutral-200';
+      dom.waitModeDot.className = state.waitMode
+        ? 'w-1.5 h-1.5 rounded-full bg-black'
+        : 'w-1.5 h-1.5 rounded-full bg-neutral-500';
+      syncKeyVisuals();
+      dom.waitModeBtn.blur();
+    });
+
+    dom.rangeToggleBtn.addEventListener('click', () => {
+      state.full88Keys = !state.full88Keys;
+      dom.rangeToggleText.textContent = state.full88Keys ? '88 Tuş' : '61 Tuş';
+      buildKeyboard();
+      dom.rangeToggleBtn.blur();
+    });
+
+    dom.speedSlider.addEventListener('input', (e) => {
+      setSpeedPercent(parseInt(e.target.value, 10));
+    });
+
+    dom.speedDownBtn.addEventListener('click', () => {
+      setSpeedPercent(Math.round(state.speed * 100) - 5);
+      dom.speedDownBtn.blur();
+    });
+
+    dom.speedUpBtn.addEventListener('click', () => {
+      setSpeedPercent(Math.round(state.speed * 100) + 5);
+      dom.speedUpBtn.blur();
+    });
+
+    dom.soundModeBtn.addEventListener('click', () => {
+      setSoundMode(state.soundMode === 'app' ? 'piano' : 'app');
+      dom.soundModeBtn.blur();
+    });
+
+    dom.dcToggleBtn.addEventListener('click', () => {
+      toggleDcBroadcast();
+      dom.dcToggleBtn.blur();
+    });
+
+    dom.dcMenuBtn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      const willOpen = dom.dcMenu.classList.contains('hidden');
+      setDcMenuOpen(willOpen);
+      if (willOpen) {
+        await refreshDcDeviceSelects();
+      }
+      dom.dcMenuBtn.blur();
+    });
+
+    dom.dcRefreshBtn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      await refreshDcDeviceSelects();
+    });
+
+    dom.dcMicToggleBtn.addEventListener('click', async () => {
+      state.dc.includeMic = !state.dc.includeMic;
+      saveDcSettings(state.dc);
+      updateDcUI();
+      await synth.setDcIncludeMic(state.dc.includeMic, state.dc.micDeviceId);
+      dom.dcMicToggleBtn.blur();
+    });
+
+    dom.dcMicSelect.addEventListener('change', async (e) => {
+      state.dc.micDeviceId = e.target.value;
+      saveDcSettings(state.dc);
+      await synth.updateDcDevices({ micDeviceId: state.dc.micDeviceId });
+    });
+
+    dom.dcOutputSelect.addEventListener('change', async (e) => {
+      const val = e.target.value;
+      if (!val) return;
+      state.dc.outputDeviceId = val;
+      saveDcSettings(state.dc);
+      if (synth.dcEnabled) {
+        await synth.updateDcDevices({ outputDeviceId: val });
+      }
+    });
+
+    dom.dcMicSlider.addEventListener('input', (e) => {
+      state.dc.micLevel = parseInt(e.target.value, 10) / 100;
+      saveDcSettings(state.dc);
+      synth.setDcLevels({ micLevel: state.dc.micLevel });
+      updateDcUI();
+    });
+
+    dom.dcPianoSlider.addEventListener('input', (e) => {
+      state.dc.pianoLevel = parseInt(e.target.value, 10) / 100;
+      saveDcSettings(state.dc);
+      synth.setDcLevels({ pianoLevel: state.dc.pianoLevel });
+      updateDcUI();
+    });
+
+    dom.soundToggleBtn.addEventListener('click', () => {
+      synth.setEnabled(!synth.enabled);
+      dom.soundOnIcon.classList.toggle('hidden', !synth.enabled);
+      dom.soundOffIcon.classList.toggle('hidden', synth.enabled);
+      dom.soundToggleBtn.blur();
+    });
+
+    dom.volumeSlider.addEventListener('input', (e) => {
+      const val = parseInt(e.target.value, 10) / 100;
+      synth.setVolume(val);
+      if (val > 0 && !synth.enabled) {
+        synth.setEnabled(true);
+        dom.soundOnIcon.classList.remove('hidden');
+        dom.soundOffIcon.classList.add('hidden');
+      }
+    });
+
+    // İlerleme Çubuğu (Tıkla & Sürükle)
+    let isSeeking = false;
+    function seekFromEvent(e) {
+      const rect = dom.progressBarTrack.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      seekTo(ratio * state.song.duration);
+    }
+
+    dom.progressBarTrack.addEventListener('pointerdown', (e) => {
+      isSeeking = true;
+      dom.progressBarTrack.setPointerCapture?.(e.pointerId);
+      seekFromEvent(e);
+    });
+    dom.progressBarTrack.addEventListener('pointermove', (e) => {
+      if (isSeeking) seekFromEvent(e);
+    });
+    dom.progressBarTrack.addEventListener('pointerup', () => {
+      isSeeking = false;
+    });
+
+    // MIDI Dosyası Yükleme (Buton + Sürükle-Bırak + IndexedDB Kalıcı Kayıt)
+    function handleMidiFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        try {
+          const rawBuffer = ev.target.result;
+          const parsed = parseMidiFile(rawBuffer, file.name);
+          let savedId = null;
+
+          try {
+            const record = await saveMidiSong({
+              fileName: file.name,
+              title: parsed.title,
+              data: rawBuffer,
+            });
+            state.savedSongs.unshift(record);
+            savedId = record.id;
+            saveLastSongId(savedId);
+          } catch (_) {
+            // IndexedDB kullanılamıyorsa bellek üzerinden yüklemeye devam et
+          }
+
+          state.currentSongId = savedId || '__temp__';
+          loadSong(parsed);
+          showToast(`"${parsed.title}" kaydedildi (${parsed.notes.length} nota)`);
+        } catch (err) {
+          showToast(err.message || 'MIDI dosyası okunamadı.', true);
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    dom.uploadMidiBtn.addEventListener('click', () => {
+      dom.midiFileInput.value = '';
+      dom.midiFileInput.click();
+    });
+
+    dom.midiFileInput.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0]) handleMidiFile(e.target.files[0]);
+    });
+
+    let dragDepth = 0;
+    window.addEventListener('dragenter', (e) => {
+      e.preventDefault();
+      dragDepth++;
+      dom.dropOverlay.classList.remove('hidden');
+      dom.dropOverlay.classList.add('flex');
+    });
+    window.addEventListener('dragover', (e) => e.preventDefault());
+    window.addEventListener('dragleave', (e) => {
+      e.preventDefault();
+      dragDepth--;
+      if (dragDepth <= 0) {
+        dragDepth = 0;
+        dom.dropOverlay.classList.add('hidden');
+        dom.dropOverlay.classList.remove('flex');
+      }
+    });
+    window.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dragDepth = 0;
+      dom.dropOverlay.classList.add('hidden');
+      dom.dropOverlay.classList.remove('flex');
+      const file = e.dataTransfer?.files?.[0];
+      if (file) handleMidiFile(file);
+    });
+
+    // Bilgisayar Klavyesi
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Escape') {
+        setDropdownOpen(false);
+        setDcMenuOpen(false);
+        return;
+      }
+      if (e.repeat) return;
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+
+      if (e.code === 'Space') {
+        e.preventDefault();
+        togglePlayPause();
+        return;
+      }
+      if (e.code === 'KeyR') {
+        e.preventDefault();
+        seekTo(0);
+        return;
+      }
+      if (e.code === 'KeyN') {
+        e.preventDefault();
+        skipCurrentTarget();
+        return;
+      }
+      if (e.code === 'KeyZ') {
+        state.kbdBaseMidi = Math.max(36, state.kbdBaseMidi - 12);
+        rebuildKbdHints();
+        buildKeyboard();
+        return;
+      }
+      if (e.code === 'KeyX') {
+        state.kbdBaseMidi = Math.min(84, state.kbdBaseMidi + 12);
+        rebuildKbdHints();
+        buildKeyboard();
+        return;
+      }
+
+      if (KEYBOARD_OFFSETS[e.code] !== undefined) {
+        e.preventDefault();
+        const midi = state.kbdBaseMidi + KEYBOARD_OFFSETS[e.code];
+        state.activeKbdMap.set(e.code, midi);
+        handleNoteOnInput(midi, 0.78, 'kbd');
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (state.activeKbdMap.has(e.code)) {
+        const midi = state.activeKbdMap.get(e.code);
+        state.activeKbdMap.delete(e.code);
+        handleNoteOffInput(midi, 'kbd');
+      }
+    });
+
+    window.addEventListener('resize', resizeActiveCanvases);
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(resizeActiveCanvases).observe(dom.canvasWrapper);
+    }
+
+    // ==========================================================================
+    // BAŞLATMA (TERCİHLER + KALICI INDEXEDDB ŞARKILARI + YEREL SESLER)
+    // ==========================================================================
+    async function init() {
+      updateNotationUI();
+      updateViewModeUI();
+      updateSoundModeUI();
+      updateDcUI();
+      updateAutoAccompanyUI();
+      synth.setSoundMode(state.soundMode);
+      rebuildKbdHints();
+      buildKeyboard();
+      resizeActiveCanvases();
+      synth.init();
+      midiController.init();
+
+      try {
+        state.savedSongs = await getAllMidiSongs();
+      } catch (_) {
+        state.savedSongs = [];
+      }
+
+      const lastId = getLastSongId();
+      if (!selectSongById(lastId, false)) {
+        selectSongById('fur_elise', false);
+      }
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    if (document.readyState === 'complete') {
+      init();
+    } else {
+      window.addEventListener('load', init);
+    }
+  </script>
+</body>
+</html>
