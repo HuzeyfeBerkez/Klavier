@@ -270,10 +270,12 @@ export class PianoSynth {
     }
   }
 
-  noteOn(midi, velocity = 0.75, autoReleaseSec = null, source = 'app') {
+  noteOn(midi, velocity = 0.75, autoReleaseSec = null, source = 'app', gainScale = 1.0) {
     if (!this.enabled) return;
     if (this.soundMode === 'piano' && source === 'midi') return;
     if (midi < 21 || midi > 108) return;
+    const clampedScale = Math.max(0, Math.min(1.5, gainScale));
+    if (clampedScale <= 0.001) return;
     this.ensureContext();
     if (!this.loaded) return;
 
@@ -284,7 +286,8 @@ export class PianoSynth {
     try {
       const noteName = midiToName(midi);
       // Katmanlar zaten kendi dinamik seviyelerinde kaydedildiği için yumuşak geçiş kazancı uygula
-      const triggerGain = Math.max(0.45, Math.min(1.0, 0.45 + rawVel * 0.55));
+      const baseGain = Math.max(0.45, Math.min(1.0, 0.45 + rawVel * 0.55));
+      const triggerGain = Math.max(0.01, Math.min(1.0, baseGain * clampedScale));
       const now = this._safeNow();
 
       if (autoReleaseSec !== null) {

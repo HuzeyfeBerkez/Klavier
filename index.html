@@ -161,11 +161,17 @@
         </button>
       </div>
 
-      <!-- Single-Hand Mode: Auto-Accompaniment Toggle (visible only in Right/Left Hand mode) -->
-      <button id="autoAccompanyBtn" type="button" class="hidden items-center gap-1.5 px-2.5 h-8 rounded-lg border text-xs font-medium transition cursor-pointer bg-elevated hover:bg-neutral-800 text-neutral-100 border-white/40" title="Toggle automatic playback for the other hand">
-        <span id="autoAccompanyDot" class="w-1.5 h-1.5 rounded-full bg-white shrink-0"></span>
-        <span id="autoAccompanyText">Accomp: On</span>
-      </button>
+      <!-- Single-Hand Mode: Auto-Accompaniment Toggle + Volume Slider (visible only in Right/Left Hand mode) -->
+      <div id="autoAccompanyGroup" class="hidden items-center h-8 rounded-lg border border-white/45 bg-elevated overflow-hidden transition">
+        <button id="autoAccompanyBtn" type="button" class="flex items-center gap-1.5 px-2.5 h-full text-xs font-medium transition cursor-pointer hover:bg-neutral-800 text-neutral-100" title="Toggle automatic playback for the other hand">
+          <span id="autoAccompanyDot" class="w-1.5 h-1.5 rounded-full bg-white shrink-0"></span>
+          <span id="autoAccompanyText">Left Hand: Auto</span>
+        </button>
+        <div id="autoAccompanyVolWrap" class="flex items-center gap-1.5 px-2 h-full border-l border-hairline transition-opacity" title="Auto-accompaniment hand volume (0% - 100%)">
+          <input id="autoAccompanySlider" type="range" min="0" max="100" step="5" value="45" class="w-12 sm:w-14" aria-label="Accompaniment volume" />
+          <span id="autoAccompanyVolText" class="font-mono text-[10px] text-neutral-300 tabular-nums w-7 text-right">45%</span>
+        </div>
+      </div>
     </div>
 
     <!-- Orta: İlerleme Çubuğu ve Nota Sayacı -->
@@ -355,11 +361,13 @@
       deleteMidiSong,
       getAllMidiSongs,
       getLastSongId,
+      getSavedAccompanyVolume,
       getSavedAutoAccompany,
       getSavedDcSettings,
       getSavedNotation,
       getSavedSoundMode,
       getSavedViewMode,
+      saveAccompanyVolume,
       saveAutoAccompany,
       saveDcSettings,
       saveLastSongId,
@@ -434,9 +442,13 @@
       restartBtn: document.getElementById('restartBtn'),
       skipNoteBtn: document.getElementById('skipNoteBtn'),
       handButtons: document.querySelectorAll('.hand-btn'),
+      autoAccompanyGroup: document.getElementById('autoAccompanyGroup'),
       autoAccompanyBtn: document.getElementById('autoAccompanyBtn'),
       autoAccompanyDot: document.getElementById('autoAccompanyDot'),
       autoAccompanyText: document.getElementById('autoAccompanyText'),
+      autoAccompanyVolWrap: document.getElementById('autoAccompanyVolWrap'),
+      autoAccompanySlider: document.getElementById('autoAccompanySlider'),
+      autoAccompanyVolText: document.getElementById('autoAccompanyVolText'),
 
       currentTimeText: document.getElementById('currentTimeText'),
       totalTimeText: document.getElementById('totalTimeText'),
@@ -524,6 +536,7 @@
       waitMode: true,
       handMode: 'both', // 'both' | 'right' | 'left'
       autoPlayOtherHand: getSavedAutoAccompany(), // Tek el modunda diğer el otomatik çalsın mı?
+      accompanyVolume: getSavedAccompanyVolume(), // Tek el modunda eşlik eden elin ses seviyesi (0..1)
       full88Keys: false, // false = 61 Tuş (C2-C7), true = 88 Tuş (A0-C8)
       notation: getSavedNotation(), // 'cde' | 'solfege'
       viewMode: getSavedViewMode(), // 'waterfall' | 'sheet'
@@ -1091,25 +1104,57 @@
     function updateAutoAccompanyUI() {
       const singleHand = state.handMode !== 'both';
       if (!singleHand) {
-        dom.autoAccompanyBtn.classList.add('hidden');
-        dom.autoAccompanyBtn.classList.remove('flex');
+        dom.autoAccompanyGroup.classList.add('hidden');
+        dom.autoAccompanyGroup.classList.remove('flex');
         return;
       }
 
       const otherLabel = state.handMode === 'right' ? 'Left Hand' : 'Right Hand';
-      dom.autoAccompanyBtn.classList.remove('hidden');
-      dom.autoAccompanyBtn.classList.add('flex');
-      dom.autoAccompanyText.textContent = state.autoPlayOtherHand
+      const pct = Math.round(state.accompanyVolume * 100);
+      const isAudible = state.autoPlayOtherHand && pct > 0;
+
+      dom.autoAccompanyGroup.classList.remove('hidden');
+      dom.autoAccompanyGroup.classList.add('flex');
+      dom.autoAccompanyText.textContent = isAudible
         ? `${otherLabel}: Auto`
         : `${otherLabel}: Mute`;
+      dom.autoAccompanySlider.value = String(pct);
+      dom.autoAccompanyVolText.textContent = `${pct}%`;
 
-      if (state.autoPlayOtherHand) {
-        dom.autoAccompanyBtn.className = 'flex items-center gap-1.5 px-2.5 h-8 rounded-lg border text-xs font-medium transition cursor-pointer bg-elevated hover:bg-neutral-800 text-neutral-100 border-white/45';
+      if (isAudible) {
+        dom.autoAccompanyGroup.className = 'flex items-center h-8 rounded-lg border border-white/45 bg-elevated overflow-hidden transition';
+        dom.autoAccompanyBtn.className = 'flex items-center gap-1.5 px-2.5 h-full text-xs font-medium transition cursor-pointer hover:bg-neutral-800 text-neutral-100';
         dom.autoAccompanyDot.className = 'w-1.5 h-1.5 rounded-full bg-white shrink-0';
+        dom.autoAccompanyVolWrap.classList.remove('opacity-40');
       } else {
-        dom.autoAccompanyBtn.className = 'flex items-center gap-1.5 px-2.5 h-8 rounded-lg border text-xs font-medium transition cursor-pointer bg-matte hover:bg-neutral-900 text-neutral-500 border-hairline';
+        dom.autoAccompanyGroup.className = 'flex items-center h-8 rounded-lg border border-hairline bg-matte overflow-hidden transition';
+        dom.autoAccompanyBtn.className = 'flex items-center gap-1.5 px-2.5 h-full text-xs font-medium transition cursor-pointer hover:bg-neutral-900 text-neutral-500';
         dom.autoAccompanyDot.className = 'w-1.5 h-1.5 rounded-full bg-neutral-600 shrink-0';
+        dom.autoAccompanyVolWrap.classList.add('opacity-40');
       }
+    }
+
+    function setAccompanyVolume(val) {
+      const clamped = Math.max(0, Math.min(1, val));
+      state.accompanyVolume = clamped;
+      saveAccompanyVolume(clamped);
+      if (clamped > 0 && !state.autoPlayOtherHand) {
+        setAutoPlayOtherHand(true);
+        return;
+      }
+      if (clamped === 0) {
+        synth.stopAll();
+      }
+      updateAutoAccompanyUI();
+    }
+
+    function playAccompanyNote(note) {
+      if (!state.autoPlayOtherHand || state.accompanyVolume <= 0) return;
+      const vol = state.accompanyVolume;
+      // Hem dinamik katmanı (yumuşak keçe tonu v2/v5) hem de algısal ses kazancını yumuşakça ölçekle
+      const layerVel = note.velocity * (0.15 + vol * 0.85);
+      const gainScale = Math.pow(vol, 1.35);
+      synth.noteOn(note.midi, layerVel, note.duration / state.speed, 'app', gainScale);
     }
 
     function setAutoPlayOtherHand(enabled) {
@@ -1231,13 +1276,11 @@
             }
           }
 
-          // Pasif el notalarını (diğer el oto çalma açıksa) yumuşak eşlik olarak otomatik çal
+          // Pasif el notalarını (diğer el oto çalma açıksa) kullanıcının seçtiği yumuşaklıkta eşlik olarak çal
           for (const n of state.song.notes) {
             if (!isNoteActiveForHand(n) && !n.autoPlayed && n.time <= state.currentTime + 0.005) {
               n.autoPlayed = true;
-              if (state.autoPlayOtherHand) {
-                synth.noteOn(n.midi, n.velocity * 0.58, n.duration / state.speed);
-              }
+              playAccompanyNote(n);
             }
           }
         } else {
@@ -1247,10 +1290,11 @@
             if (!n.autoPlayed && n.time >= prevTime - 0.02 && n.time <= state.currentTime) {
               n.autoPlayed = true;
               const active = isNoteActiveForHand(n);
-              if (active) n.hit = true;
-              if (active || state.autoPlayOtherHand) {
-                const volScale = active ? 1.0 : 0.55;
-                synth.noteOn(n.midi, n.velocity * volScale, n.duration / state.speed);
+              if (active) {
+                n.hit = true;
+                synth.noteOn(n.midi, n.velocity, n.duration / state.speed);
+              } else {
+                playAccompanyNote(n);
               }
             }
           }
@@ -1342,8 +1386,16 @@
     });
 
     dom.autoAccompanyBtn.addEventListener('click', () => {
-      setAutoPlayOtherHand(!state.autoPlayOtherHand);
+      if (!state.autoPlayOtherHand && state.accompanyVolume === 0) {
+        setAccompanyVolume(0.45);
+      } else {
+        setAutoPlayOtherHand(!state.autoPlayOtherHand);
+      }
       dom.autoAccompanyBtn.blur();
+    });
+
+    dom.autoAccompanySlider.addEventListener('input', (e) => {
+      setAccompanyVolume(parseInt(e.target.value, 10) / 100);
     });
 
     dom.viewButtons.forEach((btn) => {

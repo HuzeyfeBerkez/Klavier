@@ -11,6 +11,7 @@ const KEY_NOTATION = 'klavier_note_notation';
 const KEY_VIEW_MODE = 'klavier_view_mode';
 const KEY_SOUND_MODE = 'klavier_sound_mode';
 const KEY_AUTO_ACCOMPANY = 'klavier_auto_accompany';
+const KEY_ACCOMPANY_VOL = 'klavier_accompany_vol';
 const KEY_DC_SETTINGS = 'klavier_dc_mixer';
 
 let dbPromise = null;
@@ -162,6 +163,24 @@ export function getSavedAutoAccompany() {
 export function saveAutoAccompany(enabled) {
   try {
     localStorage.setItem(KEY_AUTO_ACCOMPANY, enabled ? '1' : '0');
+  } catch (_) {}
+}
+
+export function getSavedAccompanyVolume() {
+  try {
+    const raw = localStorage.getItem(KEY_ACCOMPANY_VOL);
+    if (raw === null) return 0.45;
+    const parsed = parseFloat(raw);
+    return Number.isFinite(parsed) ? Math.max(0, Math.min(1, parsed)) : 0.45;
+  } catch (_) {
+    return 0.45;
+  }
+}
+
+export function saveAccompanyVolume(val) {
+  try {
+    const clamped = Math.max(0, Math.min(1, Number(val) || 0));
+    localStorage.setItem(KEY_ACCOMPANY_VOL, String(clamped));
   } catch (_) {}
 }
 
